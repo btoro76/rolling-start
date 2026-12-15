@@ -2,13 +2,15 @@
 
 **[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
 
+**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard controls are also supported.
+
 You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at 360 Parkway](screenshots/parkway.jpg)
 
 ## Your first race
 
-Open the game in a desktop browser. An analogue controller gives you finer control over the slide, especially when you’re trying to squeeze past another car.
+Open the game in a desktop browser.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** to race.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
