@@ -24,13 +24,13 @@ assert.throws(()=>qualify(newSeason(0,'AT'),[10,11],times.slice(1)));
 console.log('Pure qualification, grid, points and five-round season passed');
 
 // Test the controller's real sequence with a minimal UI and game facade.
-const el=()=>({textContent:'',classList:{add(){},remove(){},toggle(){}},querySelector(){return this.span??=el()},addEventListener(type,fn){this[type]=fn},click(){this.clickHandler?.()},append(){},replaceChildren(){},});
+const el=()=>({textContent:'',classList:{add(){},remove(){},toggle(){},contains(){return false}},querySelector(){return this.span??=el()},addEventListener(type,fn){this[type]=fn},click(){this.clickHandler?.();this.onclick?.()},append(){},replaceChildren(){},});
 const elements=new Map();
 const doc={getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},createElement:el,body:el()};
 const mem=new Map(),save={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)};
 const track={totalLength:1000,roadHalfWidth:13.5,wrapS:s=>(s%1000+1000)%1000};
-const cars=Array.from({length:39},(_,id)=>({id,baseMaxSpeed:70+id/2,totalDistance:id-39,s:id-39,lateral:id%2?3.5:-3.5,speed:64}));
-const pack=Object.assign(Object.create({driveRival(dt,car){car.speed=car.baseMaxSpeed}}),{cars,group:{visible:true},syncCarVisual(){}});
+const cars=Array.from({length:39},(_,id)=>({id,baseMaxSpeed:70+id/2,totalDistance:id-39,s:id-39,lateral:id%2?3.5:-3.5,speed:64,crash:{height:0}}));
+const pack=Object.assign(Object.create({driveRival(dt,car){car.speed=car.baseMaxSpeed},update(dt){for(const car of this.cars)car.totalDistance+=car.speed*dt}}),{cars,group:{visible:true},tow:new Float64Array(39),lateralSpeed:new Float64Array(39),contactTimer:new Float64Array(39),slowing:new Array(39),syncCarVisual(){}});
 const player={totalDistance:-40,s:960,lateral:3.5,speed:64,lap:1,totalLaps:8,syncTransform(){}};
 const noop=()=>{};
 const game={phase:'title',transmission:'AT',player,aiPack:pack,track,
@@ -42,23 +42,25 @@ doc.getElementById('btn-at').clickHandler=()=>game.transmission='AT';
 doc.getElementById('btn-mt').clickHandler=()=>game.transmission='MT';
 let realism=.5;
 installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),storage:save,doc});
-game.season.begin();
+game.season.begin();assert.equal(game.phase,"title");doc.getElementById("season-continue").click();
 for(let round=0;round<5;round++){
   assert.equal(game.player.totalLaps,2);assert.equal(pack.group.visible,false);assert.equal(game.season.qualifying,true);
   game.season.green();assert.equal(player.totalDistance,0);
   game.currentLapTime=12;game.totalRaceTime=12;game.season.tick({lapCompleted:true});
   game.currentLapTime=11;game.totalRaceTime=23;game.season.tick({lapCompleted:true});
   const stored=readSeason(save);assert.equal(stored.stage,'race');assert.equal(stored.qualifying.best,11);
-  if(round===0){game.returnToTitle();realism=.1;game.season.begin();assert.equal(realism,.5)}
+  if(round===0){game.returnToTitle();realism=.1;doc.getElementById("season-continue").click();assert.equal(realism,.5)}
   else game.startRace();
   assert.equal(game.player.totalLaps,8);assert.equal(pack.group.visible,true);assert.equal(game.season.qualifying,false);
   const order=[...cars.map(c=>({id:c.id,d:c.totalDistance})),{id:PLAYER,d:player.totalDistance}].sort((a,b)=>b.d-a.d).map(x=>x.id);
   assert.deepEqual(order,stored.grid);
-  player.totalDistance=9000;game.finishRace(false);
+  player.totalDistance=9000;game.finishRace(false);assert.equal(Object.keys(readSeason(save).results.at(-1).times).length,40);
   assert.equal(readSeason(save).results.length,round+1);
   if(round<4)game.startRace();
 }
 assert.equal(readSeason(save).stage,'complete');
 assert.equal(standings(readSeason(save))[0].id,PLAYER);
-game.returnToTitle();game.startRace();assert.equal(player.totalLaps,8);assert.equal(game.season.qualifying,false);
+game.returnToTitle();doc.getElementById("season-main").click();game.startRace();assert.equal(player.totalLaps,8);assert.equal(game.season.qualifying,false);
 console.log('Five qualifier/race transitions, save/resume, grid placement and quick-race isolation passed');
+
+game.returnToTitle();game.season.begin();doc.getElementById("season-view").click();doc.getElementById("season-history-back").click();doc.getElementById("season-track").click();assert.equal(game.season.qualifying,true);assert.equal(game.player.totalLaps,8);game.season.green();for(let i=0;i<8;i++){game.currentLapTime=17;game.totalRaceTime=17*(i+1);game.season.tick({lapCompleted:true});}assert.equal(readSeason(save).results.length,5);game.returnToTitle();doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,5);doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,0);console.log("Season menu, practice isolation and confirmed restart passed");

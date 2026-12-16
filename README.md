@@ -22,14 +22,15 @@ Run the physics regression tests with `node tests/realism.test.cjs`. The upstrea
 
 ## Race pace and tire wear
 
-At 25% realism and higher, both Quick Race and championship races use progressive tire wear. Each opponent receives an independent race-day pace and durability profile, so some cars stay fast while others fade late. Your own wear depends on braking, throttle, cornering and sliding; the HUD shows remaining grip. Gentler inputs preserve grip, braking and pace. Wear resets at every race and is never applied during qualifying or drift practice. The original arcade handling is preserved below 25%.
+At 25% realism and higher, both Quick Race and championship races use progressive tire wear. Each opponent receives an independent race-day pace and durability profile, so some cars stay fast while others fade late. Your own wear depends on braking, throttle, cornering and sliding; the HUD shows remaining grip. Gentler inputs preserve grip, braking and pace. Player and rival speed loss use the same base wear multiplier, with limited additional AI fade. Wear resets at every race and is never applied during qualifying or practice. The original arcade handling is preserved below 25%.
 
 ## Season mode
 - Select **Season** (keyboard Q or controller L1) for a five-race championship at 360 Parkway.
 - Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
 - Each race is eight laps. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
-- Your qualifying grid and completed race results are saved locally. Return to the title screen and choose **Resume season** to continue. Realism and transmission are held constant for the season.
+- Your qualifying grid and completed race results are saved locally. The dedicated Season menu offers the next qualifier/race, championship and past race results, eight-lap solo track practice, drift practice, and a confirmed restart. Realism and transmission are held constant for the season.
 - **Quick race** keeps the original race format, and drift practice is still available.
+- Race results show all 40 drivers by elapsed finish time, opening on the page containing your finishing position. Opponents still racing when you finish are simulated to the line. Older saved races retain positions but do not have finish times.
 - Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests.
 
 ## Your first race

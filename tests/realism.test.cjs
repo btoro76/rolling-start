@@ -92,7 +92,7 @@ function fieldPace(api,level,withWear=false){
   const late=cars.slice().sort((a,b)=>b.totalDistance-a.totalDistance).slice(0,8).map(c=>c.id);
   assert(cars.every(c=>c.raceWear.wear>0&&Number.isFinite(c.speed)));
   const condition=cars.map(c=>api.rivalRacePace(c.raceWear));
-  assert(Math.max(...condition)-Math.min(...condition)>.035);
+  assert(Math.max(...condition)-Math.min(...condition)>.025);
   assert(early.some((id,i)=>id!==late[i]),"Front runners should not stay in the same order");
   console.log("150-second field test: top 8 at 20s",early,"at 150s",late,"pace multiplier range",Math.min(...condition),Math.max(...condition));
  }
@@ -142,8 +142,13 @@ for(const level of [.25,.5,.75,1]){
  for(const p of profiles)after.advanceRaceWear(p,160,track.totalLength*8/160,.55);
  const afterPace=profiles.map(p=>after.rivalRacePace(p));
  const losses=before.map((v,i)=>v-afterPace[i]);
- assert(Math.max(...losses)-Math.min(...losses)>.035);
- assert(Math.min(...afterPace)>.84&&Math.max(...afterPace)<1.04);
+ assert(Math.max(...losses)-Math.min(...losses)>.020);
+ assert(Math.min(...afterPace)>.91&&Math.max(...afterPace)<1.04);
+ const typical=make(39,1,true);after.advanceRaceWear(typical,160,track.totalLength*8/160,.65);
+ const playerLoss=1-after.raceSpeed(typical),medianLoss=losses.slice().sort((a,b)=>a-b)[19];
+ assert(Math.abs(medianLoss-playerLoss)<.015,"Typical AI/player speed loss must be close");
+ assert(Math.max(...losses)-playerLoss<.035,"No excessive AI-only fade");
+ console.log("Typical player vs median AI loss",playerLoss,medianLoss);
  console.log("Full-distance AI pace loss range",Math.min(...losses),Math.max(...losses));
  console.log("Player grip clean vs hard",after.raceGrip(clean),after.raceGrip(hard));
  // Exercise actual player update with equal conditions and a worn set.
@@ -156,3 +161,28 @@ for(const level of [.25,.5,.75,1]){
  console.log("Actual player speed fresh vs worn",speed(0),speed(.8));
  fieldPace(after,1,true);
 }
+
+(async()=>{
+ const {RaceResults,crossingTime}=await import('../race-results.js');
+ assert.equal(crossingTime(98,102,100,10,1),10.5);
+ after.setRealism(1);
+ const pack=Object.create(after.el.prototype),damage={reset(){},contact(){}};
+ const player=new after.Zc;player.resetForRollingStart(track,'AT');
+ const line=track.totalLength*8;
+ const cars=Array.from({length:39},(_,id)=>({id,baseMaxSpeed:80+id/4,s:0,totalDistance:0,speed:80,lateral:id%2?3.5:-3.5,targetLateral:0,laneTimer:1,crash:new after.Zc().crash,visual:{damage},raceWear:after.raceWearProfile(21,id,1,track.totalLength)}));
+ Object.assign(pack,{cars,count:39,tow:new Float64Array(39),lateralSpeed:new Float64Array(39),slowing:new Array(39),contactTimer:new Float64Array(39),variation:.5,incidentAt:Infinity,skid:-1,mistake:-1,syncCarVisual(){}});
+ pack.resetForRollingStart(track,.5);
+ cars.forEach((c,id)=>{c.totalDistance=line-10-id*8;c.s=track.wrapS(c.totalDistance);c.speed=80;});
+ player.totalDistance=line-2;player.s=track.wrapS(player.totalDistance);
+ const game={player,aiPack:pack,track,totalRaceTime:140};
+ const result=new RaceResults(game);result.start();
+ result.beforeStep();cars[0].totalDistance=line+1;player.totalDistance=line+2;result.afterStep(.1,140);
+ const positions=cars.map(c=>c.totalDistance);
+ const rows=result.finish(false);
+ assert.equal(rows.length,40);assert(rows.every(r=>Number.isFinite(r.time)));
+ assert.equal(rows[0].id,39);assert.equal(rows[1].id,0);
+ assert(rows.every((r,i)=>i===0||r.time>=rows[i-1].time));
+ assert.deepEqual(cars.map(c=>c.totalDistance),positions);
+ assert.strictEqual(result.finish(false),rows);
+ console.log('Actual AI physics: 40 finish times, interpolated line crossings and non-mutating continued race passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

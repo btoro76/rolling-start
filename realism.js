@@ -1,4 +1,4 @@
-import {installSeason} from "./season.js?v=1";
+import {installSeason} from "./season.js?v=2";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -28,11 +28,11 @@ function raceWearProfile(seed,id,level,length,laps=8,player=false){
   const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
   const strength=level<.25?0:.38+.62*(level-.25)/.75;
   const form=(random()-.5)*.034*strength;
-  const durability=.70+random()*.68;
+  const durability=.82+random()*.36;
   const phase=random()*Math.PI*2,period=1.1+random()*1.6;
   const fadeStart=.28+random()*.36;
   const fadeChance=random();
-  const fade=(fadeChance<.34?.040+random()*.030:.003+random()*.014)*strength;
+  const fade=(fadeChance<.34?.008+random()*.010:.001+random()*.004)*strength;
   return {strength,length:length*laps,distance:0,wear:0,player,
     form:player?0:form,durability:player?1:durability,phase,period,fadeStart,fade:player?0:fade};
 }
@@ -43,17 +43,17 @@ function advanceRaceWear(p,dt,speed,load){
   p.wear=Nt(p.wear+distance/p.length*(.24+.66*Nt(load,0,1.5))*p.durability*p.strength,0,1);
 }
 const raceGrip=p=>p?1-.16*p.wear:1;
-const raceSpeed=p=>p?1-.045*p.wear:1;
+const raceSpeed=p=>p?1-.070*p.wear:1;
 const racePower=p=>p?1-.08*p.wear:1;
 function rivalRacePace(p){
   if(!p||!p.strength)return 1;
   const progress=Nt(p.distance/p.length,0,1);
   const fade=JA(progress,p.fadeStart,1)*p.fade;
-  const wave=Math.sin(progress*Math.PI*2*p.period+p.phase)*.009*p.strength;
+  const wave=Math.sin(progress*Math.PI*2*p.period+p.phase)*.006*p.strength;
   return raceSpeed(p)+p.form+wave-fade;
 }
 class Zc{`],
-  ['this.gasAmount=i?0:g;const E=', 'this.gasAmount=i?0:g;if(!i&&this.raceWear){const load=.18*g+.42*w+.55*this.rearSlip+.14*Math.abs(this.steerInput)+.28*Math.min(1,Math.abs(realCurveDemand(e)*this.speed*this.speed)/15.2)+.24*Math.min(1,Math.abs(this.lateralVel)/12);advanceRaceWear(this.raceWear,A,this.speed,load)}const E='],
+  ['this.gasAmount=i?0:g;const E=', 'this.gasAmount=i?0:g;if(!i&&this.raceWear){const load=.26+.18*g+.42*w+.55*this.rearSlip+.14*Math.abs(this.steerInput)+.28*Math.min(1,Math.abs(realCurveDemand(e)*this.speed*this.speed)/15.2)+.24*Math.min(1,Math.abs(this.lateralVel)/12);advanceRaceWear(this.raceWear,A,this.speed,load)}const E='],
   ['this.steerInput=Pt(this.steerInput,B,D,A)', 'this.steerInput=Pt(this.steerInput,B,realMix(D,E?6.5:B===0?5:6),A)'],
   ['this.rotationImpulse=1.25+1.65*this.frontLoad+2.45*this.shiftKick', 'this.rotationImpulse=(1.25+1.65*this.frontLoad+2.45*this.shiftKick)*realMix(1,.55)'],
   ['(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)', '(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)*realMix(1,.45)'],
@@ -87,13 +87,16 @@ class Zc{`],
   ['this.currentLapTime>12)', 'this.currentLapTime>realMix(12,22))'],
   ['if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))', 'if(e.target instanceof HTMLInputElement&&e.target.id==="realism-slider")return;if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))'],
   ['A.pressed(3)&&this.switchUnits(),A.pressed(14)', 'A.pressed(3)&&this.switchUnits(),(A.pressed(12)||A.pressed(13))&&changeRealism(A.pressed(12)?5:-5),A.pressed(14)'],
+  ['if(this.phase==="racing"){const s=this.player.crash.flying', 'if(this.phase==="racing"){this.raceResults?.beforeStep();const s=this.player.crash.flying'],
   ['this.practice?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update', '(this.practice||this.season?.qualifying)?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update'],
-  ['this.practice||(this.raceTimer-=A,this.totalRaceTime+=A)', 'this.practice||((this.season?.qualifying?this.raceTimer+=A:this.raceTimer-=A),this.totalRaceTime+=A)'],
+  ['this.practice||(this.raceTimer-=A,this.totalRaceTime+=A)', 'this.practice||((this.season?.qualifying?this.raceTimer+=A:this.raceTimer-=A),this.totalRaceTime+=A),this.raceResults?.afterStep(A,this.totalRaceTime)'],
   ['this.audio.announce("Green flag! And we’re off!")', 'this.audio.announce("Green flag! And we’re off!"),this.season?.green()'],
   ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
   ['this.practice?[]:this.aiPack.cars', '(this.practice||this.season?.qualifying)?[]:this.aiPack.cars'],
   ['this.audio.announce("Eight laps! Fire it up!")', 'this.audio.announce(this.season?.qualifying?"Two laps! Fire it up!":"Eight laps! Fire it up!")'],
+  ['const Q=e.code;if(', 'const Q=e.code;if(this.season?.menuKey(e))return;if('],
   ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
+  ['if(this.phase==="title"||this.phase==="finished"){if(this.phase==="title")A.pressed', 'if(this.phase==="title"||this.phase==="finished"){if(this.season?.menuPad(A))return;if(this.phase==="title")A.pressed'],
   ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
   ['document.querySelectorAll(".start-btn kbd")', 'document.querySelectorAll(".start-btn:not(.season-button) kbd")'],
   ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));'],
@@ -124,22 +127,19 @@ globalThis.RollingSeasonInstall(realismGame,{
 });
 // Install outside the season controller so both race modes receive fresh
 // profiles, but solo qualifying and drift practice never receive them.
-const oldRaceStart=realismGame.startRace.bind(realismGame);
 const oldRaceTitle=realismGame.returnToTitle.bind(realismGame);
 const clearRaceWear=()=>{
   delete realismGame.player.raceWear;
   for(const car of realismGame.aiPack.cars)delete car.raceWear;
 };
-realismGame.startRace=function(practice=false){
+realismGame.season.onRaceStarted=function(practice=false){
   clearRaceWear();
-  const result=oldRaceStart(practice);
   if(!practice&&!realismGame.season.qualifying&&realism>=.25&&realismGame.phase==="countdown"){
     const seed=Math.floor(Math.random()*4294967296)>>>0;
     const length=realismGame.track.totalLength,laps=realismGame.player.totalLaps;
     realismGame.player.raceWear=raceWearProfile(seed,39,realism,length,laps,true);
     for(const car of realismGame.aiPack.cars)car.raceWear=raceWearProfile(seed,car.id,realism,length,laps);
   }
-  return result;
 };
 realismGame.returnToTitle=function(){clearRaceWear();return oldRaceTitle()};`]
 ];
