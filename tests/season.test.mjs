@@ -93,3 +93,22 @@ assert.equal(game.raceResults.final.length,40);
 game.startRace();assert.equal(player.totalLaps,12);assert(track.ironworks);
 game.returnToTitle();assert(!track.ironworks);assert.equal(save.getItem(STORAGE),untouched);
 console.log('Quick Race selection, 12-lap race, results and rematch passed');
+
+for(const [id,n] of [['golden',5],['silver',8],['black',4]]){
+  game.season.begin();doc.getElementById('season-track').click();
+  doc.getElementById('practice-'+id).click();
+  assert.equal(game.timing.tourVenue,id);assert.equal(player.totalLaps,n);
+  assert(!pack.group.visible);assert(!game.raceResults.enabled);
+  game.season.green();
+  for(let i=1;i<=n;i++){
+    game.currentLapTime=32;game.totalRaceTime=32*i;game.season.tick({lapCompleted:true});
+    assert.equal(game.phase==='finished',i===n);
+  }
+  game.startRace();assert.equal(player.totalLaps,n);
+  game.returnToTitle();assert.equal(game.timing.tourVenue,null);
+  assert.equal(save.getItem(STORAGE),untouched);
+  doc.getElementById('season-main').click();game.startRace();
+  doc.getElementById('practice-'+id).click();assert.equal(game.phase,'title');
+  doc.getElementById('practice-back').click();
+}
+console.log('All three practice sessions, retry, records key and race isolation passed');

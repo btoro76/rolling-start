@@ -1,0 +1,91 @@
+// Exercise the real Three.js meshes, player and interpolation without a WebGL context.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const path=require('node:path'),read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const {trackSelector}=require('../ironworks.js');
+let s=read('arcade.html').split('<script type="module">')[1].split('</script>')[0];
+const patch=read('realism.js'),edits=eval(patch.slice(patch.indexOf('const edits = ')+14,patch.indexOf('\n\nasync function load')).trim().replace(/;$/,''));
+for(const [before,after] of edits){
+  const i=s.indexOf(before);assert(i>=0&&s.indexOf(before,i+before.length)<0,before);s=s.replace(before,()=>after);
+}
+new vm.Script(s);
+const three=s.slice(0,s.indexOf('function NB(r){'));
+const trackClass=s.slice(s.indexOf('class Rl{'),s.indexOf('const gM=["CHASE CAM"'));
+const physics=s.slice(s.indexOf('const Wr=2.23694'),s.indexOf('const bB="rollingstart.speedUnit"'));
+const types=s.split('globalThis.RollingIronworks(realismGame,')[1].split(')')[0];
+const noop=()=>{},ctx2d=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]??noop});
+const ctx={console,window:{},self:{},performance,localStorage:{getItem:()=>null},document:{createElement:()=>({getContext:()=>ctx2d,relList:{supports:()=>true}})},Fl:()=>null};
+global.document=ctx.document;
+vm.createContext(ctx);
+vm.runInContext(three+';'+physics+';'+trackClass+';globalThis.test={Rl,Zc,T:'+types+',setLevel(x){realism=x},realCurveDemand}',ctx);
+const {Rl,Zc,T,setLevel}=ctx.test;
+const park=Object.create(Rl.prototype);park.group=new T.Group();
+const scene=new T.Group(),sun={color:new T.Color(0xfffdda)},game={scene,track:park,daylight:{sun}};
+scene.add(park.group);
+const {tour}=require('../tour.js'),select=trackSelector(game,T);
+for(const [id,course] of Object.entries(tour)){
+  select(id);
+  const t=game.track;
+  assert.equal(t.id,id);
+  assert.equal(scene.children.length,1);
+  assert(Math.abs(t.totalLength-1609.344*course.miles)<.001);
+  assert(t.sampleAt(-.1).pos.distanceTo(t.sampleAt(.1).pos)<.21);
+  assert(t.group.children.filter(m=>m.name).length>=4);
+  t.updateScenery(1/60);
+  for(const m of t.group.children){
+    m.computeBoundingSphere?.();m.geometry.computeBoundingSphere();
+    assert(Number.isFinite(m.geometry.boundingSphere.radius));
+    if(m.isInstancedMesh)assert(Number.isFinite(m.boundingSphere.radius));
+  }
+  console.log(id,t.group.children.length,'batches',t.group.children.reduce((n,m)=>n+(m.count||1),0),'objects');
+  for(const [i,r] of t.samples.entries()){
+    const b=t.samples[(i+1)%t.samples.length];
+    assert(r.tangent.dot(b.tangent)>.999);
+    assert(r.right.dot(b.right)>.999);
+    assert(Math.abs(r.right.dot(r.up))<1e-7);
+    assert(r.up.y>.8);
+    if(id==='black')assert(r.pos.y-r.right.y*t.wallOffset>10.6);
+  }
+  if(id==='golden'){
+    assert(t.samples.some(r=>r.curvature>.009)&&t.samples.some(r=>r.curvature<-.009));
+    assert(t.sampleAt(0).pos.y-t.sampleAt(420).pos.y>85);
+  }
+  if(id==='silver')assert(t.tunnelShade(107)>.8&&t.tunnelShade(150)===0);
+  for(const level of [.65,1]){
+    setLevel(level);
+    const p=new Zc();p.resetForRollingStart(t,'AT');p.totalLaps=course.laps;
+    p.s=p.totalDistance=p.lateral=0;p.speed=64;
+    let hits=0,splits=0,laps=0,maxOffset=0,time=0;
+    const dt=1/120;
+    while(laps<course.laps&&time<320){
+      const look=t.sampleAt(p.s+12);
+      const demand=look.curvature*.30*p.speed*p.speed+Math.sin(look.bank)*9.81;
+      const steer=Math.max(-1,Math.min(1,demand/(15.2*1.1)-p.lateral*.17-p.lateralVel*.19));
+      const limit=id==='golden'?64:id==='silver'?72:88;
+      const event=p.update(dt,{steerAxis:steer,gasAmount:Math.min(1,Math.max(0,(limit-p.speed)*.5)),brakeAmount:Math.min(1,Math.max(0,(p.speed-limit)*.23))},t,false,0);
+      if(event.wallHitIntensity)hits++;
+      if(event.checkpointReached)splits++;
+      if(event.lapCompleted)laps++;
+      maxOffset=Math.max(maxOffset,Math.abs(p.lateral));time+=dt;
+      assert(Number.isFinite(p.speed)&&Number.isFinite(p.worldPos.y));
+    }
+    console.log(id,level,{hits,laps,splits,maxOffset,time});
+    assert.equal(laps,course.laps);assert.equal(splits,laps);assert.equal(hits,0);
+  }
+}
+select(false);assert.equal(game.track,park);assert.equal(scene.children.length,1);
+
+// Use the actual timing class to verify isolated records, including the two 8-lap tracks.
+{
+  const records=new Map(),storage={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+  const el=()=>({lastElementChild:{},classList:{remove(){},add(){}},append(){},replaceChildren(){},cloneNode(){}});
+  const context={v:(o,k,p)=>o[k]=p,localStorage:storage,realism:.5,Gr:t=>t+'s',document:{getElementById:el,createElement:el,querySelector:el}};
+  vm.runInNewContext(s.slice(s.indexOf('class dc{'),s.indexOf('const Xc=`<svg'))+';globalThis.timing=new dc()',context);
+  const timing=context.timing;
+  for(const [id,laps] of [[null,8],[null,2],['golden',5],['black',4],['silver',8]]){
+    timing.tourVenue=id;timing.start('AT',laps);
+    for(let i=0;i<laps;i++){timing.split(i*30+15);timing.split(i*30+30,30)}
+    timing.finish(false,'AT');
+    if(id)assert.equal(JSON.parse(records.get('rollingstart.'+id+'.practice.v1.AT.realism.50')).length,2*laps);
+  }
+  assert.equal(records.size,4);
+}

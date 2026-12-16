@@ -36,6 +36,18 @@ These are increases in the speed limit for a clean run in fourth gear. The sling
 
 At 25% realism and higher, both Quick Race and championship races use progressive tire wear. Each opponent receives an independent race-day pace and durability profile, so some cars stay fast while others fade late. Your own wear depends on braking, throttle, cornering and sliding; the HUD shows remaining grip. Gentler inputs preserve grip, braking and pace. Player and rival speed loss use the same base wear multiplier, with limited additional AI fade. Wear resets at every race and is never applied during qualifying or practice. The original arcade handling is preserved below 25%.
 
+## Track practice
+
+Select **Season → Track practice** for five solo circuits. Three are currently exclusive to practice. They use the transmission and realism selected on the title screen, keep separate personal records and leave the championship unchanged.
+
+| Track | Distance | Laps | What to look for |
+| --- | ---: | ---: | --- |
+| Golden State Raceway | 1.65 mi | 5 | Descend toward the Pacific, lift for the first coastal left, then reverse direction through the vineyards and oak hills. |
+| Silver State Speedway | 1.10 mi | 8 | Pass the silver cowboy and follow the neon through the rock arch into a banked desert oval. |
+| Blackwater Superspeedway | 2.10 mi | 4 | Pass the giant gator, run the long bayou causeway and use the high banks at either end of the tri-oval. |
+
+Run `node tests/tour.test.cjs` for the track geometry, timing records and solo driving simulations. Run `node tests/season.test.mjs` to check selection, retry, season saves and race eligibility.
+
 ## Ironworks Speedway
 
 Select **Season → Track practice → Ironworks Speedway** for 12 solo timed laps of the 0.65-mile concrete oval. Follow the yellow apron for a shorter line or carry speed higher on the 32° banks. Practice uses the current title-screen settings and has a separate timing record. You can retry or exit without advancing the championship. Choose **Quick Race → Ironworks Speedway** for the full 40-car field. Race and practice times are saved separately. Rivals use all three racing lines.

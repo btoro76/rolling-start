@@ -1,8 +1,9 @@
+import {tour} from "./tour.js?v=1";
 import {RaceResults} from "./race-results.js?v=2";
 // Season state and controller, kept separate from the upstream game bundle.
 export const PLAYER=39, ROUNDS=5, STORAGE="rollingstart.season.v1";
 const schedule=["parkway","iron","parkway","parkway","parkway"];
-const courses={parkway:{name:"360 Parkway",laps:8},iron:{name:"Ironworks Speedway",laps:12}};
+const courses={parkway:{name:"360 Parkway",laps:8},iron:{name:"Ironworks Speedway",laps:12},...tour};
 function nextTrack(s){
   // A grid saved before multi-track seasons was already earned at Parkway.
   if(s?.stage==="race")return s.qualifying.track||"parkway";
@@ -86,7 +87,9 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
   const practiceLaps=()=>courses[practiceVenue].laps;
   function venue(id,kind){
     const iron=id==="iron",course=courses[id];
-    selectTrack(iron);
+    selectTrack(tour[id]?id:iron);
+    game.timing.tourVenue=tour[id]?id:null;
+    doc.body.classList.toggle("tour-practice",!!tour[id]);
     doc.body.classList.toggle("iron-practice",iron&&kind==="track");
     doc.body.classList.toggle("long-race",course.laps===12&&kind!=="qualify");
     game.timing.ironRace=iron&&kind==="race";
@@ -145,12 +148,16 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     $("race-lap-toggle").onclick=()=>{personal=!personal;$("finish-screen").classList.toggle("personal-results",personal);$("race-lap-toggle").textContent=personal?"Race results":"My laps";$("race-results-heading").textContent=personal?"MY LAP TIMES":"FINAL CLASSIFICATION";};
     pageTable("race-results",rows,r=>r.time===null?"DNF":format(r.time));
   }
+  const tourButtons=Object.keys(tour).map(id=>"practice-"+id);
+  const trackButtons=()=>["practice-parkway","practice-iron",...(menu==="tracks"?tourButtons:[]),"practice-back"];
   function showMenu(view="home"){
     menu=view;active=view!=="quick";confirmRestart=false;focusIndex=0;
     visible("title-screen",false);visible("season-screen",true);visible("season-home",view==="home");visible("season-history",view==="history");
     $("season-menu-status").textContent=saved?saved.stage==="complete"?"5 / 5 RACES COMPLETE":"RACE "+(saved.results.length+1)+" / 5 · "+(saved.stage==="race"?"GRID SET":"QUALIFYING"):"5 RACES · 2 TRACKS";
     const picking=view==="tracks"||view==="quick";
     visible("practice-tracks",picking);
+    for(const button of tourButtons)visible(button,view==="tracks");
+    $("practice-tracks").classList.toggle("all-tracks",view==="tracks");
     $("mode-heading").textContent=view==="quick"?"QUICK RACE":"SEASON MODE";
     $("venue-label").textContent=view==="quick"?"40 CARS":view==="tracks"?"TRACK PRACTICE":view==="history"||saved?.stage==="complete"?"CHAMPIONSHIP":courses[nextTrack(saved)].name.toUpperCase();
     $("practice-back").textContent=view==="quick"?"Main menu":"Season menu";
@@ -184,14 +191,14 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
       if(!saved){saved=newSeason(getRealism(),game.transmission);persist();}
       if(saved.stage==="complete")return;
       settings();stage=saved.stage;
-    }else{if(kind!=="track"||practiceVenue!=="iron")settings();stage=kind;}
+    }else{if(kind!=="track"||practiceVenue==="parkway")settings();stage=kind;}
     const id=stage==="track"?practiceVenue:stage==="drift"?"parkway":nextTrack(saved);
     venue(id,stage);
     active=true;closeMenu();scored=false;laps=[];restoreNormal();
     if(stage==="drift"){origStart(true);game.season.onRaceStarted?.(true);return;}
     setQualifying(stage==="qualify"||stage==="track");
     game.player.totalLaps=stage==="qualify"?2:courses[id].laps;
-    $("hud-time-label").textContent=stage==="track"?(practiceVenue==="iron"?"IRONWORKS":"PRACTICE"):(saved.results.length+1)+"/5 · "+(stage==="qualify"?"QUALIFY":"TIME");
+    $("hud-time-label").textContent=stage==="track"?(tour[id]?.short||(practiceVenue==="iron"?"IRONWORKS":"PRACTICE")):(saved.results.length+1)+"/5 · "+(stage==="qualify"?"QUALIFY":"TIME");
     origStart(false);
     if(game.season.qualifying){game.raceTimer=0;game.player.lateral=0;game.player.syncTransform(game.track);game.aiPack.group.visible=false;}
     else{placeGrid(game,saved.grid);tracker.start();}
@@ -203,7 +210,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     origStart(false);tracker.start();game.season.onRaceStarted?.(false);
   }
   function pickTrack(id){
-    if(menu==="quick")return quick(id);
+    if(menu==="quick"){if(!tour[id])quick(id);return;}
     practiceVenue=id;launch("track");
   }
   function back(){if(menu==="tracks"||menu==="history")showMenu();else mainMenu();}
@@ -234,9 +241,9 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
       if(menu){
         if((menu==="tracks"||menu==="quick")&&["ArrowUp","ArrowDown"].includes(e.code)){
           e.preventDefault();
-          const buttons=["practice-parkway","practice-iron","practice-back"].map($);
+          const buttons=trackButtons().map($);
           const pos=buttons.indexOf(doc.activeElement);
-          focusIndex=pos<0?0:(pos+(e.code==="ArrowDown"?1:2))%3;buttons[focusIndex].focus();return true;
+          focusIndex=pos<0?0:(pos+(e.code==="ArrowDown"?1:buttons.length-1))%buttons.length;buttons[focusIndex].focus();return true;
         }
         if(e.code==="Escape"){e.preventDefault();back();return true;}
         if(e.code==="Enter"&&!["BUTTON","SELECT"].includes(e.target?.tagName)){e.preventDefault();if(menu==="home")launch("continue");else if(menu==="tracks"||menu==="quick")$("practice-parkway").click();return true;}
@@ -251,7 +258,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     menuPad(A){
       if(menu){
         if(A.pressed(1)){back();return true;}
-        const buttons=(menu==="home"?["season-continue","season-view","season-track","season-drift","season-restart","season-main"]:(menu==="tracks"||menu==="quick")?["practice-parkway","practice-iron","practice-back"]:["history-prev","history-next","season-history-back"]).map($).filter(x=>!x.disabled);
+        const buttons=(menu==="home"?["season-continue","season-view","season-track","season-drift","season-restart","season-main"]:(menu==="tracks"||menu==="quick")?trackButtons():["history-prev","history-next","season-history-back"]).map($).filter(x=>!x.disabled);
         if(A.pressed(12)||A.pressed(13)){focusIndex=(focusIndex+(A.pressed(12)?-1:1)+buttons.length)%buttons.length;buttons[focusIndex]?.focus();}
         if(A.pressed(0))buttons[focusIndex]?.click();
         if(menu==="history"&&(A.pressed(4)||A.pressed(5))){const select=$("season-history-select");select.selectedIndex=Math.max(0,Math.min(select.options.length-1,select.selectedIndex+(A.pressed(5)?1:-1)));showHistory();}
@@ -278,7 +285,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
       game.haptics.stop();game.stopRaceAudio();game.completedRace=false;game.phase="finished";game.hud.setVisible(false);
       game.finishHeader.textContent=stage==="track"?"PRACTICE":"QUALIFYING";
       game.finishPosition.textContent=stage==="track"?practiceLaps()+" LAPS":ordinal(saved.qualifying.position);
-      game.statTotalTime.textContent=format(game.totalRaceTime);game.statBestLap.textContent=format(Math.min(...laps));game.statTopSpeed.textContent=stage==="track"&&game.track.ironworks?formatSpeed(game.player.topSpeedMph):"—";
+      game.statTotalTime.textContent=format(game.totalRaceTime);game.statBestLap.textContent=format(Math.min(...laps));game.statTopSpeed.textContent=stage==="track"&&(game.track.ironworks||tour[practiceVenue])?formatSpeed(game.player.topSpeedMph):"—";
       showSummary(stage);game.finishScreen.classList.remove("hidden");
     }
   };
@@ -310,6 +317,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
   $("season-track").onclick=()=>showMenu("tracks");
   $("practice-parkway").onclick=()=>pickTrack("parkway");
   $("practice-iron").onclick=()=>pickTrack("iron");
+  for(const id of Object.keys(tour))$("practice-"+id).onclick=()=>pickTrack(id);
   $("practice-back").onclick=back;
   $("season-drift").onclick=()=>launch("drift");
   $("season-main").onclick=mainMenu;

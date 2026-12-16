@@ -1,3 +1,4 @@
+import {buildTour,tour} from "./tour.js?v=1";
 // Ironworks Speedway. The same sampled frames drive the car, the mesh and the map.
 const PI=Math.PI, length=.65*1609.344;
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
@@ -379,14 +380,27 @@ export function trackSelector(game,T){
   const originalLabel=canvas?.getAttribute("aria-label");
   const background=scene.background,fog=scene.fog,sun=day.sun.color.clone();
   let iron=null;
-  return enabled=>{
-    if(enabled===!!game.track.ironworks)return;
-    if(enabled&&!iron)iron=buildIronworks(T,Object.getPrototypeOf(park));
-    scene.remove(game.track.group);game.track=enabled?iron:park;scene.add(game.track.group);
-    document.title=enabled?"ROLLING START — Ironworks Speedway":title;
-    canvas?.setAttribute("aria-label",enabled?"Ironworks Speedway practice":originalLabel);
-    scene.background=enabled?new T.Color(0xffc28c):background;
-    scene.fog=enabled?new T.Fog(0xf8bd91,180,840):fog;
-    if(enabled)day.sun.color.setHex(0xffdaa9);else day.sun.color.copy(sun);
+  return choice=>{
+    const id=choice===true?"iron":choice||"parkway";
+    if(id===(game.track.id||(game.track.ironworks?"iron":"parkway")))return;
+    const def=tour[id],prototype=Object.getPrototypeOf(park);
+    if(id==="iron"&&!iron)iron=buildIronworks(T,prototype);
+    const next=def?buildTour(T,prototype,id,game.player):id==="iron"?iron:park;
+    const old=game.track;
+    scene.remove(old.group);
+    if(tour[old.id])old.group.traverse(obj=>{
+      if(!obj.isMesh)return;
+      obj.geometry.dispose();
+      obj.material.map?.dispose();
+      obj.material.dispose();
+      if(obj.isInstancedMesh)obj.dispose();
+    });
+    game.track=next;scene.add(next.group);
+    const name=def?.name||(id==="iron"?"Ironworks Speedway":null);
+    document.title=name?"ROLLING START — "+name:title;
+    canvas?.setAttribute("aria-label",name?name+" practice":originalLabel);
+    scene.background=name?new T.Color(def?.fog??0xffc28c):background;
+    scene.fog=name?new T.Fog(def?.fog??0xf8bd91,180,id==="black"?590:id==="golden"?1450:840):fog;
+    if(name)day.sun.color.setHex(def?.sun??0xffdaa9);else day.sun.color.copy(sun);
   };
 }
