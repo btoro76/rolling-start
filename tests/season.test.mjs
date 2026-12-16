@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {PLAYER,newSeason,qualify,recordRace,standings,readSeason,placeGrid,benchmarkRivals,installSeason,STORAGE} from '../season.js';
+const times=Array.from({length:39},(_,i)=>16+i/10);
+const expected=Array.from({length:40},(_,i)=>i);
+let season=newSeason(.5,'AT');
+for(let round=0;round<5;round++){
+  season=qualify(season,[17.05,16.65],times);
+  assert.equal(season.qualifying.position,8);
+  assert.equal(season.qualifying.best,16.65);
+  assert.equal(season.stage,'race');
+  const result=[PLAYER,...expected.slice(0,39)];
+  season=recordRace(season,result,round===4);
+  assert.throws(()=>recordRace(season,result));
+}
+assert.equal(season.stage,'complete');
+assert.equal(season.results.length,5);
+assert.equal(standings(season).find(x=>x.id===PLAYER).points,160);
+assert.equal(standings(season).find(x=>x.id===PLAYER).wins,4);
+const storage={getItem:()=>JSON.stringify(season)};
+assert.deepEqual(readSeason(storage),season);
+assert.equal(readSeason({getItem:()=>'{'}),null);
+assert.throws(()=>qualify(newSeason(0,'AT'),[10],times));
+assert.throws(()=>qualify(newSeason(0,'AT'),[10,11],times.slice(1)));
+console.log('Pure qualification, grid, points and five-round season passed');
+
+// Test the controller's real sequence with a minimal UI and game facade.
+const el=()=>({textContent:'',classList:{add(){},remove(){},toggle(){}},querySelector(){return this.span??=el()},addEventListener(type,fn){this[type]=fn},click(){this.clickHandler?.()},append(){},replaceChildren(){},});
+const elements=new Map();
+const doc={getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},createElement:el,body:el()};
+const mem=new Map(),save={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)};
+const track={totalLength:1000,roadHalfWidth:13.5,wrapS:s=>(s%1000+1000)%1000};
+const cars=Array.from({length:39},(_,id)=>({id,baseMaxSpeed:70+id/2,totalDistance:id-39,s:id-39,lateral:id%2?3.5:-3.5,speed:64}));
+const pack=Object.assign(Object.create({driveRival(dt,car){car.speed=car.baseMaxSpeed}}),{cars,group:{visible:true},syncCarVisual(){}});
+const player={totalDistance:-40,s:960,lateral:3.5,speed:64,lap:1,totalLaps:8,syncTransform(){}};
+const noop=()=>{};
+const game={phase:'title',transmission:'AT',player,aiPack:pack,track,
+ timing:{split:noop,finish:noop,record:el()},hud:{setVisible:noop,showCallout:noop},haptics:{stop:noop},
+ stopRaceAudio:noop,syncPlayerVisual:noop,finishScreen:el(),finishHeader:el(),finishPosition:el(),statTotalTime:el(),statBestLap:el(),statTopSpeed:el(),
+ startRace(){this.phase='countdown';this.player.totalDistance=-40;this.player.s=960;this.player.lateral=3.5;cars.forEach((c,i)=>{c.totalDistance=i-39;c.s=track.wrapS(c.totalDistance);c.lateral=i%2?3.5:-3.5;});},
+ finishRace(){this.phase='finished'},returnToTitle(){this.phase='title'}};
+doc.getElementById('btn-at').clickHandler=()=>game.transmission='AT';
+doc.getElementById('btn-mt').clickHandler=()=>game.transmission='MT';
+let realism=.5;
+installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),storage:save,doc});
+game.season.begin();
+for(let round=0;round<5;round++){
+  assert.equal(game.player.totalLaps,2);assert.equal(pack.group.visible,false);assert.equal(game.season.qualifying,true);
+  game.season.green();assert.equal(player.totalDistance,0);
+  game.currentLapTime=12;game.totalRaceTime=12;game.season.tick({lapCompleted:true});
+  game.currentLapTime=11;game.totalRaceTime=23;game.season.tick({lapCompleted:true});
+  const stored=readSeason(save);assert.equal(stored.stage,'race');assert.equal(stored.qualifying.best,11);
+  if(round===0){game.returnToTitle();realism=.1;game.season.begin();assert.equal(realism,.5)}
+  else game.startRace();
+  assert.equal(game.player.totalLaps,8);assert.equal(pack.group.visible,true);assert.equal(game.season.qualifying,false);
+  const order=[...cars.map(c=>({id:c.id,d:c.totalDistance})),{id:PLAYER,d:player.totalDistance}].sort((a,b)=>b.d-a.d).map(x=>x.id);
+  assert.deepEqual(order,stored.grid);
+  player.totalDistance=9000;game.finishRace(false);
+  assert.equal(readSeason(save).results.length,round+1);
+  if(round<4)game.startRace();
+}
+assert.equal(readSeason(save).stage,'complete');
+assert.equal(standings(readSeason(save))[0].id,PLAYER);
+game.returnToTitle();game.startRace();assert.equal(player.totalLaps,8);assert.equal(game.season.qualifying,false);
+console.log('Five qualifier/race transitions, save/resume, grid placement and quick-race isolation passed');

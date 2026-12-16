@@ -20,6 +20,14 @@ The clock is adjusted for longer laps and personal records are kept separately f
 
 Run the physics regression tests with `node tests/realism.test.cjs`. The upstream bundle remains in `arcade.html`; `realism.js` applies checked modifications to its compiled game module and the title-screen controls live in `index.html`.
 
+## Season mode
+- Select **Season** (keyboard Q or controller L1) for a five-race championship at 360 Parkway.
+- Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
+- Each race is eight laps. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
+- Your qualifying grid and completed race results are saved locally. Return to the title screen and choose **Resume season** to continue. Realism and transmission are held constant for the season.
+- **Quick race** keeps the original race format, and drift practice is still available.
+- Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests.
+
 ## Your first race
 
 Open the game in a desktop browser.

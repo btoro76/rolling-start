@@ -1,3 +1,4 @@
+import {installSeason} from "./season.js?v=1";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -54,6 +55,15 @@ class Zc{`],
   ['this.currentLapTime>12)', 'this.currentLapTime>realMix(12,22))'],
   ['if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))', 'if(e.target instanceof HTMLInputElement&&e.target.id==="realism-slider")return;if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))'],
   ['A.pressed(3)&&this.switchUnits(),A.pressed(14)', 'A.pressed(3)&&this.switchUnits(),(A.pressed(12)||A.pressed(13))&&changeRealism(A.pressed(12)?5:-5),A.pressed(14)'],
+  ['this.practice?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update', '(this.practice||this.season?.qualifying)?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update'],
+  ['this.practice||(this.raceTimer-=A,this.totalRaceTime+=A)', 'this.practice||((this.season?.qualifying?this.raceTimer+=A:this.raceTimer-=A),this.totalRaceTime+=A)'],
+  ['this.audio.announce("Green flag! And we’re off!")', 'this.audio.announce("Green flag! And we’re off!"),this.season?.green()'],
+  ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
+  ['this.practice?[]:this.aiPack.cars', '(this.practice||this.season?.qualifying)?[]:this.aiPack.cars'],
+  ['this.audio.announce("Eight laps! Fire it up!")', 'this.audio.announce(this.season?.qualifying?"Two laps! Fire it up!":"Eight laps! Fire it up!")'],
+  ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
+  ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
+  ['document.querySelectorAll(".start-btn kbd")', 'document.querySelectorAll(".start-btn:not(.season-button) kbd")'],
   ['new Jl;', `const realismGame=new Jl;
 const realismSlider=document.getElementById("realism-slider");
 const realismValue=document.getElementById("realism-value");
@@ -72,10 +82,16 @@ realismSlider.addEventListener("input",()=>{
   displayRealism();
 });
 realismSlider.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();realismSlider.blur();realismGame.startRace()}});
-displayRealism();`]
+displayRealism();
+globalThis.RollingSeasonInstall(realismGame,{
+  getRealism:()=>realism,
+  setRealism:value=>{realism=value;displayRealism();},
+  format:Gr,ordinal:bQ,rivals:Al
+});`]
 ];
 
 async function load(){
+  globalThis.RollingSeasonInstall=installSeason;
   const response=await fetch("./arcade.html?v=c98a3cd");
   if(!response.ok)throw Error("Game bundle: "+response.status);
   const html=await response.text();

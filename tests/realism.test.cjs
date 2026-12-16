@@ -98,3 +98,18 @@ for(const level of [.25,.5,.75,1]){
  for(const key of ['slowest','median','fastest'])assert(result[key]>=stock[key]*.98, 'AI field must remain competitive: '+level+' '+key);
  assert(spread(result)<spread(stock), 'Field spread must be narrower: '+level);
 }
+
+// Qualifying benchmarks use real AI behavior and the actual track, not random lap times.
+(async()=>{
+ const {benchmarkRivals}=await import('../season.js');
+ const order=JSON.parse(original.match(/OQ=(\[[0-9,]+\])/)[1]);
+ const pack=Object.create(after.el.prototype);
+ pack.cars=order.map((rank,id)=>({id,baseMaxSpeed:79+13.35*(rank/(order.length-1))+(id%4-1.5)*.55}));
+ for(const level of [0,.5,1]){
+  after.setRealism(level);
+  const times=benchmarkRivals(pack,track,'AT',1);
+  assert.equal(times.length,39);
+  assert(times.every(t=>Number.isFinite(t)&&t>10&&t<30));
+  console.log('Qualifying realism',level,'fastest',Math.min(...times),'slowest',Math.max(...times));
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});
