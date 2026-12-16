@@ -1,12 +1,24 @@
 # Rolling Start
 
-**[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
+**[Play upstream Rolling Start](https://takjohn.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard controls are also supported.
 
 You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at 360 Parkway](screenshots/parkway.jpg)
+
+## Realism slider (this fork)
+
+Serve this fork from a static HTTP server (for example, `python -m http.server 8000` from the repository root). Adjust **Realism** on the title screen before starting a race or practice run. The setting is remembered locally. On a controller, use D-pad up/down to adjust; left/right still selects the transmission.
+
+- **0%:** original arcade physics, opponent behavior and race timing.
+- **50%:** a mix of arcade and grip-limited handling, with more measured acceleration, braking and drafting.
+- **100%:** speed-sensitive steering, lateral tire grip and cornering demand, longer braking distances, less drift assistance, stronger wall penalties and rivals that anticipate bends rather than receiving gap-based pace adjustments.
+
+The clock is adjusted for longer laps and personal records are kept separately for each realism setting. This is a tunable racing model, not a measured vehicle simulator. Start around 25–50% and increase as desired.
+
+Run the physics regression tests with `node tests/realism.test.cjs`. The upstream bundle remains in `arcade.html`; `realism.js` applies checked modifications to its compiled game module and the title-screen controls live in `index.html`.
 
 ## Your first race
 
