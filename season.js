@@ -1,6 +1,13 @@
 import {RaceResults} from "./race-results.js?v=2";
 // Season state and controller, kept separate from the upstream game bundle.
 export const PLAYER=39, ROUNDS=5, STORAGE="rollingstart.season.v1";
+const schedule=["parkway","iron","parkway","parkway","parkway"];
+const courses={parkway:{name:"360 Parkway",laps:8},iron:{name:"Ironworks Speedway",laps:12}};
+function nextTrack(s){
+  // A grid saved before multi-track seasons was already earned at Parkway.
+  if(s?.stage==="race")return s.qualifying.track||"parkway";
+  return schedule[s?.results.length||0]||"parkway";
+}
 const ids=Array.from({length:40},(_,i)=>i);
 const validOrder=order=>Array.isArray(order)&&order.length===40&&new Set(order).size===40&&order.every(id=>Number.isInteger(id)&&id>=0&&id<40);
 export function newSeason(realism,transmission){
@@ -18,12 +25,12 @@ export function qualify(s,laps,rivalTimes){
   if(s.stage!=="qualify"||laps.length!==2||laps.some(x=>!Number.isFinite(x)||x<=0)||rivalTimes.length!==39||rivalTimes.some(x=>!Number.isFinite(x)||x<=0))throw Error("Invalid qualifying result");
   const best=Math.min(...laps);
   const grid=ids.slice().sort((a,b)=>(a===PLAYER?best:rivalTimes[a])-(b===PLAYER?best:rivalTimes[b])||a-b);
-  return {...s,stage:"race",grid,qualifying:{laps: [...laps],best,position:grid.indexOf(PLAYER)+1}};
+  return {...s,stage:"race",grid,qualifying:{track:nextTrack(s),laps: [...laps],best,position:grid.indexOf(PLAYER)+1}};
 }
 export function recordRace(s,order,dnf=false,rows=null){
   if(s.stage!=="race"||!validOrder(order))throw Error("Invalid race result");
   if(dnf)order=order.filter(id=>id!==PLAYER).concat(PLAYER);
-  const results=[...s.results,{order:[...order],dnf,grid:s.grid.indexOf(PLAYER)+1,...(rows?{times:Object.fromEntries(rows.map(r=>[r.id,r.time]))}:{})}];
+  const results=[...s.results,{order:[...order],dnf,track:nextTrack(s),grid:s.grid.indexOf(PLAYER)+1,...(rows?{times:Object.fromEntries(rows.map(r=>[r.id,r.time]))}:{})}];
   return {...s,results,stage:results.length===ROUNDS?"complete":"qualify",grid:null,qualifying:null};
 }
 export function standings(s){
@@ -48,7 +55,10 @@ export function benchmarkRivals(pack,track,transmission,round){
     while(completed<2&&elapsed<180){
       dummy.s=car.s;dummy.totalDistance=car.totalDistance;dummy.speed=car.speed;
       solo.driveRival(dt,car,dummy,0,track,track.roadHalfWidth-2);
-      const prev=car.totalDistance;car.totalDistance+=car.speed*dt;car.s=track.wrapS(car.totalDistance);elapsed+=dt;
+      const prev=car.totalDistance;
+      if(track.ironworks&&solo.advance)solo.advance(car,track,dt);
+      else{car.totalDistance+=car.speed*dt;car.s=track.wrapS(car.totalDistance);}
+      elapsed+=dt;
       const line=(completed+1)*track.totalLength;
       if(car.totalDistance>=line){const crossing=elapsed-dt+dt*(line-prev)/(car.totalDistance-prev);best=Math.min(best,crossing-last);last=crossing;completed++;}
     }
@@ -72,12 +82,16 @@ export function placeGrid(game,order){
 
 export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,formatSpeed=mph=>Math.round(mph)+" MPH",selectTrack=()=>{},storage=localStorage,doc=document}){
   let saved=readSeason(storage),active=false,stage=null,laps=[],scored=false,menu=null,confirmRestart=false,focusIndex=0;
-  let practiceVenue="parkway";
-  const practiceLaps=()=>practiceVenue==="iron"?12:8;
-  function venue(iron){
+  let practiceVenue="parkway",quickVenue="parkway";
+  const practiceLaps=()=>courses[practiceVenue].laps;
+  function venue(id,kind){
+    const iron=id==="iron",course=courses[id];
     selectTrack(iron);
-    doc.body.classList.toggle("iron-practice",iron);
-    $("finish-venue").textContent=iron?"IRONWORKS SPEEDWAY":"360 PARKWAY";
+    doc.body.classList.toggle("iron-practice",iron&&kind==="track");
+    doc.body.classList.toggle("long-race",course.laps===12&&kind!=="qualify");
+    game.timing.ironRace=iron&&kind==="race";
+    $("finish-venue").textContent=course.name.toUpperCase();
+    $("game-canvas").setAttribute?.("aria-label",course.name+" "+kind);
   }
   const origStart=game.startRace.bind(game),origFinish=game.finishRace.bind(game),origTitle=game.returnToTitle.bind(game);
   const tracker=game.raceResults=new RaceResults(game);
@@ -132,17 +146,20 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     pageTable("race-results",rows,r=>r.time===null?"DNF":format(r.time));
   }
   function showMenu(view="home"){
-    menu=view;active=true;confirmRestart=false;focusIndex=0;
+    menu=view;active=view!=="quick";confirmRestart=false;focusIndex=0;
     visible("title-screen",false);visible("season-screen",true);visible("season-home",view==="home");visible("season-history",view==="history");
-    $("season-menu-status").textContent=saved?saved.stage==="complete"?"5 / 5 RACES COMPLETE":"RACE "+(saved.results.length+1)+" / 5 · "+(saved.stage==="race"?"GRID SET":"QUALIFYING"):"5 RACES · 360 PARKWAY";
-    visible("practice-tracks",view==="tracks");
-    $("venue-label").textContent=view==="tracks"?"TRACK PRACTICE":"360 PARKWAY";
-    if(view==="tracks")$("season-menu-status").textContent="SELECT A TRACK";
+    $("season-menu-status").textContent=saved?saved.stage==="complete"?"5 / 5 RACES COMPLETE":"RACE "+(saved.results.length+1)+" / 5 · "+(saved.stage==="race"?"GRID SET":"QUALIFYING"):"5 RACES · 2 TRACKS";
+    const picking=view==="tracks"||view==="quick";
+    visible("practice-tracks",picking);
+    $("mode-heading").textContent=view==="quick"?"QUICK RACE":"SEASON MODE";
+    $("venue-label").textContent=view==="quick"?"40 CARS":view==="tracks"?"TRACK PRACTICE":view==="history"||saved?.stage==="complete"?"CHAMPIONSHIP":courses[nextTrack(saved)].name.toUpperCase();
+    $("practice-back").textContent=view==="quick"?"Main menu":"Season menu";
+    if(picking)$("season-menu-status").textContent="SELECT A TRACK";
     $("season-continue").textContent=nextLabel();$("season-continue").disabled=saved?.stage==="complete";
     $("season-restart").textContent="Restart season";
     if(view==="history"){
       const select=$("season-history-select");select.replaceChildren();
-      for(const [value,label] of [["standings","Championship standings"],...(saved?.results||[]).map((_,i)=>[String(i),"Race "+(i+1)+" results"])]){
+      for(const [value,label] of [["standings","Championship standings"],...(saved?.results||[]).map((_,i)=>[String(i),"Race "+(i+1)+" · "+courses[saved.results[i].track||"parkway"].name])]){
         const option=doc.createElement("option");option.value=value;option.textContent=label;select.append(option);
       }
       select.value="standings";showHistory();
@@ -168,17 +185,28 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
       if(saved.stage==="complete")return;
       settings();stage=saved.stage;
     }else{if(kind!=="track"||practiceVenue!=="iron")settings();stage=kind;}
-    venue(stage==="track"&&practiceVenue==="iron");
+    const id=stage==="track"?practiceVenue:stage==="drift"?"parkway":nextTrack(saved);
+    venue(id,stage);
     active=true;closeMenu();scored=false;laps=[];restoreNormal();
     if(stage==="drift"){origStart(true);game.season.onRaceStarted?.(true);return;}
     setQualifying(stage==="qualify"||stage==="track");
-    game.player.totalLaps=stage==="qualify"?2:stage==="track"?practiceLaps():8;
+    game.player.totalLaps=stage==="qualify"?2:courses[id].laps;
     $("hud-time-label").textContent=stage==="track"?(practiceVenue==="iron"?"IRONWORKS":"PRACTICE"):(saved.results.length+1)+"/5 · "+(stage==="qualify"?"QUALIFY":"TIME");
     origStart(false);
     if(game.season.qualifying){game.raceTimer=0;game.player.lateral=0;game.player.syncTransform(game.track);game.aiPack.group.visible=false;}
     else{placeGrid(game,saved.grid);tracker.start();}
     game.season.onRaceStarted?.(false);
   }
+  function quick(id){
+    quickVenue=id;active=false;stage=null;scored=false;closeMenu();restoreNormal();venue(id,"race");
+    game.player.totalLaps=courses[id].laps;
+    origStart(false);tracker.start();game.season.onRaceStarted?.(false);
+  }
+  function pickTrack(id){
+    if(menu==="quick")return quick(id);
+    practiceVenue=id;launch("track");
+  }
+  function back(){if(menu==="tracks"||menu==="history")showMenu();else mainMenu();}
   function begin(){if(game.phase==="title")showMenu();}
   function showSummary(kind){
     visible("season-summary",true);visible("btn-finish-practice",false);
@@ -202,10 +230,16 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
   game.season={
     qualifying:false,begin,
     menuKey(e){
-      if(e.repeat)return false;
+      if(e.repeat)return !!menu;
       if(menu){
-        if(e.code==="Escape"){e.preventDefault();menu!=="home"?showMenu():mainMenu();return true;}
-        if(e.code==="Enter"&&!["BUTTON","SELECT"].includes(e.target?.tagName)){e.preventDefault();if(menu==="home")launch("continue");else if(menu==="tracks")$("practice-parkway").click();return true;}
+        if((menu==="tracks"||menu==="quick")&&["ArrowUp","ArrowDown"].includes(e.code)){
+          e.preventDefault();
+          const buttons=["practice-parkway","practice-iron","practice-back"].map($);
+          const pos=buttons.indexOf(doc.activeElement);
+          focusIndex=pos<0?0:(pos+(e.code==="ArrowDown"?1:2))%3;buttons[focusIndex].focus();return true;
+        }
+        if(e.code==="Escape"){e.preventDefault();back();return true;}
+        if(e.code==="Enter"&&!["BUTTON","SELECT"].includes(e.target?.tagName)){e.preventDefault();if(menu==="home")launch("continue");else if(menu==="tracks"||menu==="quick")$("practice-parkway").click();return true;}
         return true;
       }
       if(game.phase==="finished"&&e.target?.tagName==="BUTTON"&&e.code==="Enter")return true;
@@ -216,8 +250,8 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     },
     menuPad(A){
       if(menu){
-        if(A.pressed(1)){menu!=="home"?showMenu():mainMenu();return true;}
-        const buttons=(menu==="home"?["season-continue","season-view","season-track","season-drift","season-restart","season-main"]:menu==="tracks"?["practice-parkway","practice-iron","practice-back"]:["history-prev","history-next","season-history-back"]).map($).filter(x=>!x.disabled);
+        if(A.pressed(1)){back();return true;}
+        const buttons=(menu==="home"?["season-continue","season-view","season-track","season-drift","season-restart","season-main"]:(menu==="tracks"||menu==="quick")?["practice-parkway","practice-iron","practice-back"]:["history-prev","history-next","season-history-back"]).map($).filter(x=>!x.disabled);
         if(A.pressed(12)||A.pressed(13)){focusIndex=(focusIndex+(A.pressed(12)?-1:1)+buttons.length)%buttons.length;buttons[focusIndex]?.focus();}
         if(A.pressed(0))buttons[focusIndex]?.click();
         if(menu==="history"&&(A.pressed(4)||A.pressed(5))){const select=$("season-history-select");select.selectedIndex=Math.max(0,Math.min(select.options.length-1,select.selectedIndex+(A.pressed(5)?1:-1)));showHistory();}
@@ -249,13 +283,14 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     }
   };
   game.startRace=function(practice=false){
-    if(practice){if(active)return launch("drift");stage=null;restoreNormal();const result=origStart(true);game.season.onRaceStarted?.(true);return result;}
+    if(practice){if(active)return launch("drift");stage=null;venue("parkway","drift");restoreNormal();const result=origStart(true);game.season.onRaceStarted?.(true);return result;}
     if(active){
       if(stage==="track"||stage==="drift")return launch(stage);
       if(saved?.stage==="complete"){game.returnToTitle();return;}
       return launch("continue");
     }
-    stage=null;scored=false;restoreNormal();origStart(false);tracker.start();game.season.onRaceStarted?.(false);
+    if(game.phase==="title")return showMenu("quick");
+    quick(quickVenue);
   };
   game.finishRace=function(dnf){
     if(scored)return;
@@ -267,15 +302,15 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     if(rows){const place=rows.findIndex(r=>r.id===PLAYER)+1;game.finishPosition.textContent=dnf?"DNF":ordinal(place);showRaceRows(rows);}
     if(active&&stage==="race")showSummary("race");
   };
-  game.returnToTitle=function(){const wasActive=active;stage=null;scored=false;venue(false);restoreNormal();origTitle();titleLabel();if(wasActive)showMenu();else mainMenu();};
+  game.returnToTitle=function(){const wasActive=active;stage=null;scored=false;venue("parkway","race");restoreNormal();origTitle();titleLabel();if(wasActive)showMenu();else mainMenu();};
   $("btn-season").addEventListener("click",begin);
   $("season-continue").onclick=()=>launch("continue");
   $("season-restart").onclick=()=>{if(saved&&!confirmRestart){confirmRestart=true;$("season-restart").textContent="Confirm restart · clears results";return;}saved=newSeason(saved?.realism??getRealism(),saved?.transmission??game.transmission);persist();titleLabel();showMenu();};
   $("season-view").onclick=()=>showMenu("history");
   $("season-track").onclick=()=>showMenu("tracks");
-  $("practice-parkway").onclick=()=>{practiceVenue="parkway";launch("track");};
-  $("practice-iron").onclick=()=>{practiceVenue="iron";launch("track");};
-  $("practice-back").onclick=()=>showMenu();
+  $("practice-parkway").onclick=()=>pickTrack("parkway");
+  $("practice-iron").onclick=()=>pickTrack("iron");
+  $("practice-back").onclick=back;
   $("season-drift").onclick=()=>launch("drift");
   $("season-main").onclick=mainMenu;
   $("season-history-back").onclick=()=>showMenu();

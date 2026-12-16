@@ -1,10 +1,10 @@
 # Rolling Start
 
-**[Play upstream Rolling Start](https://takjohn.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
+**[Play Rolling Start](https://btoro76.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard controls are also supported.
 
-You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
+Drive **#41** against 39 rivals. Start from the back in Quick Race or qualify for a starting position in Season.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at 360 Parkway](screenshots/parkway.jpg)
 
@@ -36,18 +36,18 @@ These are increases in the speed limit for a clean run in fourth gear. The sling
 
 At 25% realism and higher, both Quick Race and championship races use progressive tire wear. Each opponent receives an independent race-day pace and durability profile, so some cars stay fast while others fade late. Your own wear depends on braking, throttle, cornering and sliding; the HUD shows remaining grip. Gentler inputs preserve grip, braking and pace. Player and rival speed loss use the same base wear multiplier, with limited additional AI fade. Wear resets at every race and is never applied during qualifying or practice. The original arcade handling is preserved below 25%.
 
-## Ironworks Speedway · practice only
+## Ironworks Speedway
 
-Select **Season → Track practice → Ironworks Speedway** for 12 solo timed laps of the 0.65-mile concrete oval. Follow the yellow apron for a shorter line or carry speed higher on the 32° banks. Practice uses the current title-screen settings and has a separate timing record. You can retry or exit without advancing the championship. Quick Race, qualifying, all five championship rounds and drift practice remain at 360 Parkway.
+Select **Season → Track practice → Ironworks Speedway** for 12 solo timed laps of the 0.65-mile concrete oval. Follow the yellow apron for a shorter line or carry speed higher on the 32° banks. Practice uses the current title-screen settings and has a separate timing record. You can retry or exit without advancing the championship. Choose **Quick Race → Ironworks Speedway** for the full 40-car field. Race and practice times are saved separately. Rivals use all three racing lines.
 
-Run `node tests/ironworks.test.cjs` to check the generated track, scene switching and 12-lap driving simulations at three realism levels.
+Run `node tests/ironworks.test.cjs` to check the generated track, scene switching and 12-lap driving simulations at three realism levels. Run `node tests/iron-race.test.cjs` for qualifying and a full 40-car simulation.
 
 ## Season mode
-- Select **Season** (keyboard Q or controller L1) for a five-race championship at 360 Parkway.
+- Select **Season** (keyboard Q or controller L1) for a five-race championship. Round 2 is at Ironworks Speedway. Rounds 1, 3, 4 and 5 are at 360 Parkway. Previously earned grids stay at the track where you qualified.
 - Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
-- Each race is eight laps. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
+- Ironworks runs 12 laps and Parkway runs eight. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
 - Your qualifying grid and completed race results are saved locally. The dedicated Season menu offers the next qualifier/race, championship and past race results, solo track practice, drift practice, and a confirmed restart. Realism and transmission are held constant for the season.
-- **Quick race** keeps the original race format, and drift practice is still available.
+- **Quick Race** offers both tracks. Drift practice stays at 360 Parkway.
 - Race results show all 40 drivers by elapsed finish time, opening on the page containing your finishing position. Opponents still racing when you finish are simulated to the line. Older saved races retain positions but do not have finish times.
 - Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests.
 

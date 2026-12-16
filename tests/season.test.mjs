@@ -51,16 +51,19 @@ for(let round=0;round<5;round++){
   const stored=readSeason(save);assert.equal(stored.stage,'race');assert.equal(stored.qualifying.best,11);
   if(round===0){game.returnToTitle();realism=.1;doc.getElementById("season-continue").click();assert.equal(realism,.5)}
   else game.startRace();
-  assert.equal(game.player.totalLaps,8);assert.equal(pack.group.visible,true);assert.equal(game.season.qualifying,false);
+  assert.equal(stored.qualifying.track,round===1?'iron':'parkway');
+  if(round===1){game.returnToTitle();doc.getElementById('season-continue').click();}
+  assert.equal(game.player.totalLaps,round===1?12:8);assert.equal(track.ironworks,round===1);
+  assert.equal(pack.group.visible,true);assert.equal(game.season.qualifying,false);
   const order=[...cars.map(c=>({id:c.id,d:c.totalDistance})),{id:PLAYER,d:player.totalDistance}].sort((a,b)=>b.d-a.d).map(x=>x.id);
   assert.deepEqual(order,stored.grid);
-  player.totalDistance=9000;game.finishRace(false);assert.equal(Object.keys(readSeason(save).results.at(-1).times).length,40);
+  player.totalDistance=player.totalLaps*1000;game.finishRace(false);assert.equal(Object.keys(readSeason(save).results.at(-1).times).length,40);
   assert.equal(readSeason(save).results.length,round+1);
   if(round<4)game.startRace();
 }
 assert.equal(readSeason(save).stage,'complete');
 assert.equal(standings(readSeason(save))[0].id,PLAYER);
-game.returnToTitle();doc.getElementById("season-main").click();game.startRace();assert.equal(player.totalLaps,8);assert.equal(game.season.qualifying,false);
+game.returnToTitle();doc.getElementById("season-main").click();game.startRace();doc.getElementById("practice-parkway").click();assert.equal(player.totalLaps,8);assert.equal(game.season.qualifying,false);
 console.log('Five qualifier/race transitions, save/resume, grid placement and quick-race isolation passed');
 
 game.returnToTitle();game.season.begin();doc.getElementById("season-view").click();doc.getElementById("season-history-back").click();doc.getElementById("season-track").click();assert.equal(game.phase,"title");doc.getElementById("practice-parkway").click();assert.equal(game.season.qualifying,true);assert.equal(game.player.totalLaps,8);game.season.green();for(let i=0;i<8;i++){game.currentLapTime=17;game.totalRaceTime=17*(i+1);game.season.tick({lapCompleted:true});}assert.equal(readSeason(save).results.length,5);game.returnToTitle();doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,5);doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,0);console.log("Season menu, practice isolation and confirmed restart passed");
@@ -77,6 +80,16 @@ assert.equal(game.finishPosition.textContent,'12 LAPS');
 game.startRace();assert.equal(player.totalLaps,12);assert(track.ironworks);
 game.returnToTitle();assert(!track.ironworks);assert.equal(save.getItem(STORAGE),untouched);
 doc.getElementById('season-continue').click();assert.equal(player.totalLaps,2);assert(!track.ironworks);
-game.returnToTitle();doc.getElementById('season-main').click();game.startRace();
+game.returnToTitle();doc.getElementById('season-main').click();game.startRace();doc.getElementById('practice-parkway').click();
 assert.equal(player.totalLaps,8);assert(!track.ironworks);assert(pack.group.visible);
 console.log('Ironworks 12-lap solo finish, retry, season save and Parkway restoration passed');
+
+game.returnToTitle();game.startRace();assert.equal(game.phase,'title');
+doc.getElementById('practice-iron').click();
+assert.equal(player.totalLaps,12);assert(track.ironworks&&pack.group.visible&&game.raceResults.enabled);
+assert.equal(game.raceResults.line,12000);assert(game.timing.ironRace);
+player.totalDistance=12000;game.totalRaceTime=153;game.finishRace(false);
+assert.equal(game.raceResults.final.length,40);
+game.startRace();assert.equal(player.totalLaps,12);assert(track.ironworks);
+game.returnToTitle();assert(!track.ironworks);assert.equal(save.getItem(STORAGE),untouched);
+console.log('Quick Race selection, 12-lap race, results and rematch passed');

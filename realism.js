@@ -1,6 +1,6 @@
 import {trackSelector} from "./ironworks.js?v=2";
 import * as Drafting from "./drafting.js?v=1";
-import {installSeason} from "./season.js?v=4";
+import {installSeason} from "./season.js?v=5";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -10,8 +10,8 @@ const slipstream=globalThis.RollingDraft;
 let realism=0;
 try{realism=Nt(Number(localStorage.getItem("rollingstart.realism"))||0,0,1)}catch{}
 const realMix=(arcade,sim)=>Ds(arcade,sim,realism);
-const realCheckpoint=()=>12+Math.round(5*realism);
-const realLap=()=>15+Math.round(6*realism);
+const realCheckpoint=track=>track.ironworks?8+Math.round(3*realism):12+Math.round(5*realism);
+const realLap=track=>track.ironworks?10+Math.round(4*realism):15+Math.round(6*realism);
 // On Ironworks the shorter low line scrubs speed sooner in a drift.
 // Ease into the change with banking, and cap the outside benefit before the wall.
 function ironDriftSpeed(sample,lateral,gas){
@@ -28,6 +28,20 @@ const realCurveDemand=sample=>sample.curvature*.30;
 // the front runners; at 100% close 65%, primarily by lifting the backmarkers.
 const realFieldCompression=()=>realism<.25?0:.30+.35*(realism-.25)/.75;
 const realRivalBase=pace=>pace+Math.max(0,92.5-pace)*realFieldCompression();
+// Ironworks: spread rivals across three grooves, with more speed on the
+// longer outside arc. The same controller runs qualifying and race traffic.
+function ironTarget(car,turn,autoPenalty){
+  const level=JA(realism,.65,1);
+  const deficit=Math.max(0,92.5-realRivalBase(car.baseMaxSpeed));
+  const straight=92.8-autoPenalty-.62*deficit;
+  const apex=84.45-autoPenalty-.62*deficit-7.4*level+
+    Nt(car.lateral,-9,9)*.37+(car.id%5-2)*.22;
+  return Ds(straight,apex,turn);
+}
+function ironLine(car,variation){
+  const groove=[-7.2,.1,7.2][(car.id*7+Math.floor(car.id/4))%3];
+  return groove+1.15*Math.sin(car.totalDistance*.007+variation+car.id*3.1);
+}
 function realCurveSpeed(sample){
   const k=Math.abs(realCurveDemand(sample));
   return k<.00005?98:Math.min(98,Math.sqrt(Math.max(5,realGrip(sample)-Math.sign(sample.curvature)*Math.sin(sample.bank)*9.81)/k));
@@ -105,16 +119,18 @@ class Zc{`],
   ['S=0,c=1/0;for(const l of this.cars)', 'S=0,c=1/0;if(t.draftRun)D=slipstream.rival(t.draftRun,t,this.cars,s,a,A,D,M);for(const l of this.cars)'],
   ['this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?3:.9,A),C=Math.min(c,C+this.tow[e]*2.8)', 'if(t.draftRun){S=t.draftRun.strength;this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?7:2.4,A);C=Math.min(c,C+slipstream.bonus(t.draftRun,this.tow[e]))}else{this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?3:.9,A),C=Math.min(c,C+this.tow[e]*2.8)}'],
   ['n=qi(t.speed,Math.max(0,C),m?2.9:1.55,A)', 'n=qi(t.speed,Math.max(0,C),m?2.9:t.draftRun?.remaining>0?4:1.55,A)'],
-  ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6)'],
+  ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+(a.ironworks?ironTarget(t,B,w):realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6))'],
+  ['let D=t.targetLateral+Math.sign(Q.curvature)*B*(2+e%3),S=0', 'let D=a.ironworks?ironLine(t,this.variation):t.targetLateral+Math.sign(Q.curvature)*B*(2+e%3),S=0'],
+  ['advance(A,t,s){A.totalDistance+=A.speed*s,A.s=t.wrapS(A.totalDistance)', 'advance(A,t,s){let ratio=1;if(t.ironworks){const sample=t.sampleAt(A.s);const k=sample.curvature/(1-.64*sample.curvature*A.lateral*Math.cos(sample.bank));ratio+=Nt(k*A.lateral*.48,-.04,.04)}A.totalDistance+=A.speed*s*ratio,A.s=t.wrapS(A.totalDistance)'],
   ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
-  ['this.key="rollingstart.777.8laps.v1."+A', 'this.key=(t===12?"rollingstart.ironworks.practice.12.v1.":"rollingstart.777.8laps.v1.")+A+(realism?(".realism."+Math.round(realism*100)):"")'],
+  ['this.key="rollingstart.777.8laps.v1."+A', 'this.key=(t===12?(this.ironRace?"rollingstart.ironworks.race.12.v1.":"rollingstart.ironworks.practice.12.v1."):"rollingstart.777.8laps.v1.")+A+(realism?(".realism."+Math.round(realism*100)):"")'],
   ['Array.isArray(s)&&s.length===16&&s.every((i,a)=>Number.isFinite(i)', 'Array.isArray(s)&&s.length===2*t&&s.every((i,a)=>Number.isFinite(i)'],
   ['const s=!A&&this.splits.length===16&&(!this.best.length||this.splits[15]<this.best[15])','const last=this.rows.length*2-1,s=!A&&last>=15&&this.splits.length===last+1&&(!this.best.length||this.splits[last]<this.best[last])'],
   ['this.best.length?Gr(this.best[15]):','this.best.length?Gr(this.best[last]):'],
-  ['this.raceTimer=45,this.totalRaceTime=0', 'this.raceTimer=45+Math.round(15*realism),this.totalRaceTime=0'],
-  ['this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +12s"', 'this.raceTimer+=realCheckpoint();const o=c!==null?`+${realCheckpoint()}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realCheckpoint()+"s"'],
-  ['this.raceTimer+=15;const o=', 'this.raceTimer+=realLap();const o='],
-  ['`+15s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +15s"', '`+${realLap()}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realLap()+"s"'],
+  ['this.raceTimer=45,this.totalRaceTime=0', 'this.raceTimer=(this.track.ironworks?32+Math.round(10*realism):45+Math.round(15*realism)),this.totalRaceTime=0'],
+  ['this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +12s"', 'this.raceTimer+=realCheckpoint(this.track);const o=c!==null?`+${realCheckpoint(this.track)}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realCheckpoint(this.track)+"s"'],
+  ['this.raceTimer+=15;const o=', 'this.raceTimer+=realLap(this.track);const o='],
+  ['`+15s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +15s"', '`+${realLap(this.track)}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realLap(this.track)+"s"'],
   ['A.speed=88,A.syncTransform', 'A.speed=realMix(88,67),A.syncTransform'],
   ['this.currentLapTime>12)', 'this.currentLapTime>realMix(12,22))'],
   ['if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))', 'if(e.target instanceof HTMLInputElement&&e.target.id==="realism-slider")return;if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))'],
