@@ -1,0 +1,116 @@
+/* Use the same sloped face, white bevel and lower edge as the transmission buttons. */
+#btn-settings, #race-settings button, #drive-pad button, .pit-actions button, #season-home button {
+  background:linear-gradient(#254782,#0a1a48 90%);
+  color:#fff; border:2px solid #a9cfff; border-radius:4px;
+  box-shadow:0 .21em #040d2b, inset 0 1px #fff2;
+  transform:skewX(-9deg);
+  font:italic 900 1em/1 var(--display); text-transform:uppercase;
+  letter-spacing:.025em;
+}
+#btn-settings {
+  margin-top:3.9cqw; padding:0 4cqw; width:100%; height:11.8cqw;
+  display:flex; align-items:center; gap:2cqw; font-size:4.6cqw; border-width:max(1px,.42cqw);
+}
+#btn-settings kbd {color:var(--gold); font-size:.76em}
+#setup-summary {margin-left:auto; color:var(--ice); font:900 2.85cqw/1 var(--sans); letter-spacing:0}
+.game-mode-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.game-mode-row .start-btn {padding:0 1cqw;white-space:nowrap;gap:1.6cqw;font-size:4.25cqw}
+.game-mode-row .start-btn kbd {position:static;transform:none;flex:none;font-size:2.35cqw;padding:.45em .5em}
+.game-mode-row .season-button kbd {background:#0716388a}
+#season-home {grid-template-columns:1fr 1fr;gap:2.8cqw}
+#season-home button {font-size:4cqw;padding:2.8cqw 0}
+#season-home #season-continue {grid-column:1/-1;font-size:5cqw}
+.pit-actions {gap:.8em;justify-content:center}
+.pit-actions button {font-size:1.24em;margin:0!important}
+.pit-actions button:nth-child(3):after {content:'❯❯';letter-spacing:-.15em;color:var(--ice)}
+#btn-settings:hover,#race-settings button:hover,#season-home button:hover,.pit-actions button:hover {filter:brightness(1.25)}
+#race-settings button[aria-pressed=true],#drive-pad button.pressed,.pit-actions button:focus,#season-home button:focus {
+  background:linear-gradient(#fff785,#ffd20b);color:var(--ink);border-color:white;box-shadow:0 .2em #c76200;
+}
+#race-settings #setup-done,#season-home #season-continue {
+  background:linear-gradient(#ff4531,#f61223 49%,#d90a25 50%,#ff1428);color:white;
+  text-shadow:0 .08em #951432;border-color:white;box-shadow:0 .22em #8c0620;
+}
+#race-settings {
+  margin:auto; width:min(94vw,870px,154vh); max-width:96vw;max-height:96dvh;
+  padding:0; overflow:auto; color:white; color-scheme:dark;
+  font:700 clamp(13px,min(1.95vw,2.58vh),20px)/1.18 var(--sans);
+  background:linear-gradient(112deg,#102c64f7,#061337fa 70%);
+  border:1px solid #89bfff; border-top:4px solid var(--gold); box-shadow:0 14px 65px #010a27cc;
+}
+#race-settings::backdrop {background:#000a26a8;backdrop-filter:blur(5px)}
+#race-settings header {
+  display:flex; align-items:center;justify-content:center;gap:1em;padding:.73em 0;
+  background:linear-gradient(100deg,#1651a3bb,transparent),repeating-linear-gradient(115deg,#153065 0 12px,#102652 12px 23px);
+  border-bottom:1px solid #699ee960;
+}
+#race-settings h2 {font:italic 900 2em/1 var(--display);text-transform:uppercase;letter-spacing:.045em;text-shadow:0 3px #03113c}
+#race-settings .checker {transform:skew(-10deg)}
+#race-settings nav,#race-settings section,#tune-help,#race-settings footer {padding-inline:4%}
+#race-settings nav {display:flex;gap:.65em;margin:1em 0 .7em}
+#race-settings button {flex:1;min-width:0;padding:.66em .17em;font-size:1.09em}
+#race-settings :focus-visible,#btn-settings:focus-visible,#season-home button:focus-visible {outline:2px solid var(--ice);outline-offset:3px}
+#race-settings section {display:grid;grid-template-rows:repeat(5,3.2em);align-content:start}
+.tune-row {display:grid;grid-template-columns:30% 1fr;gap:.55em;align-items:center;border-bottom:1px solid #91c5ff42;min-width:0}
+.tune-label {font:italic 900 1.1em/1.1 var(--display);text-transform:uppercase;letter-spacing:.025em}
+.tune-options,.tune-range {display:flex;gap:.45em;align-items:center;min-width:0}
+#race-settings .tune-options button {font-size:.89em;letter-spacing:0;min-height:2.34em;white-space:nowrap}
+#race-settings .tune-options button[data-choice="Controller"],#race-settings .tune-options button[data-choice="Keyboard"] {flex:1.5}
+.tune-range output {color:var(--gold);text-align:end;min-width:3.9em;font:italic 900 1.1em/1 var(--display);font-variant-numeric:tabular-nums}
+.tune-range input {flex:1;width:0;min-width:0;appearance:none;height:2.1em;cursor:pointer;touch-action:pan-y;font-size:inherit;
+  background:linear-gradient(90deg,#ffe526 var(--amount),#58759c var(--amount)) left center/100% .45em no-repeat}
+.tune-range input::-webkit-slider-thumb {appearance:none;width:1.1em;height:1.2em;border-radius:2px;transform:skew(-10deg);background:#ffdc15;border:2px solid white;box-shadow:0 2px #c36112}
+.tune-range input::-moz-range-thumb {background:#ffdc15;border:2px solid white;border-radius:2px;transform:skew(-10deg)}
+#tune-help {display:grid;align-content:center;gap:.7em;min-height:5.25em;font-size:.78em;line-height:1.3;color:#bfd8ff}
+.line-key {display:flex;align-items:center;justify-content:space-between;gap:.4em;color:white}
+.line-key span:before {content:'';display:inline-block;margin-right:.4em;width:1.35em;height:.76em;transform:skew(-13deg);background:var(--cue)}
+#race-settings footer {display:flex;justify-content:space-between;align-items:center;gap:.8em;background:#030d27;padding-block:.65em .85em;border-top:1px solid #42618a}
+#race-settings small {color:#c9e1ff;font-size:.73em}
+#race-settings #setup-done {flex:none;width:27%;font-size:1.2em;padding:.45em}
+#line-cue {position:absolute;left:50%;top:31%;transform:translateX(-50%) skew(-10deg);border-left:.55em solid var(--cue);border-right:.55em solid var(--cue);
+  padding:.34em 1em;color:var(--cue);background:#041337ea;box-shadow:0 .12em #01051a88;font:italic 900 clamp(14px,2.7vmin,26px)/1 var(--display);letter-spacing:.055em;text-transform:uppercase}
+#hud:has(.callout-banner:not(.hidden)) #line-cue {top:34%}
+.touch-layout .title-controls,.touch-layout #title-screen kbd {display:none!important}
+.touch-layout #title-screen {--footer:3vh}
+#drive-pad {position:fixed;inset:0;pointer-events:none;z-index:15;--btn:min(16vw,16vh,104px);--side:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));--base:max(5vh,env(safe-area-inset-bottom))}
+#drive-pad button {position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;
+  width:var(--btn);height:var(--btn);bottom:var(--base);opacity:.85;font-size:clamp(13px,3vmin,22px)}
+#drive-pad [data-drive=left] {left:var(--side)}
+#drive-pad [data-drive=right] {left:calc(var(--side) + 1.15 * var(--btn))}
+#drive-pad [data-drive=gas] {right:var(--side);background:linear-gradient(#2fc887,#00674c)}
+#drive-pad [data-drive=brake] {right:calc(var(--side) + 1.15 * var(--btn));background:linear-gradient(#fe4c31,#bb0b22)}
+#drive-pad [data-drive=camera],#drive-pad [data-drive=pause],#drive-pad [data-drive=down],#drive-pad [data-drive=up] {height:calc(.7 * var(--btn));bottom:calc(var(--base) + 1.12 * var(--btn))}
+#drive-pad [data-drive=camera] {left:calc(var(--side) + 1.18 * var(--btn))}
+#drive-pad [data-drive=pause] {left:calc(var(--side) + .05 * var(--btn))}
+#drive-pad [data-drive=down] {right:calc(var(--side) + 1.12 * var(--btn))}
+#drive-pad [data-drive=up] {right:var(--side)}
+#drive-pad:not(.manual) :is([data-drive=up],[data-drive=down]) {display:none}
+.touch-drive .hud-bottom {justify-content:center}
+.touch-drive .hud-tach-panel {width:min(18vw,17vh)}
+.touch-drive .race-instruments {bottom:0;right:110%;width:max(100%,112px)}
+.touch-drive #lap-board {max-height:40%;overflow:hidden}
+@media(max-aspect-ratio:1/1){
+  #race-settings {width:94vw;font-size:clamp(13px,3.55vw,18px)}
+  #race-settings section {grid-template-rows:repeat(5,5.1em)}
+  .tune-row {grid-template-columns:1fr;gap:0;padding:.3em 0 .5em}
+  #race-settings .tune-options button {font-size:.88em}
+  #race-settings .tune-options {gap:.33em}
+  .line-key {flex-wrap:wrap;justify-content:flex-start;gap:.45em .95em}
+  #tune-help {padding-block:1em}
+  .touch-drive .race-instruments {bottom:118%;right:50%;transform:translateX(50%)}
+  .touch-drive .hud-tach-panel {width:24vw}
+  .touch-drive .hud-bottom {padding-bottom:3.5vh}
+  .touch-drive #line-cue {top:23%!important}
+}
+@media(max-height:525px) and (min-aspect-ratio:1/1){
+  #race-settings {font-size:clamp(10px,3.47vh,16px);width:min(95vw,187vh)}
+  #race-settings header {padding:.45em}
+  #race-settings h2 {font-size:1.55em}
+  #race-settings nav {margin:.6em 0 .4em}
+  #race-settings section {grid-template-rows:repeat(5,2.85em)}
+  #race-settings button {padding:.5em 0}
+  #race-settings footer {padding-block:.45em .6em}
+  #tune-help {min-height:3.85em;gap:.25em}
+  #race-settings #setup-done {font-size:1em}
+  .pit-actions button {font-size:1em}
+}

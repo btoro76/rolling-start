@@ -148,6 +148,17 @@ for(const [id,course] of Object.entries(tour)){
     assert.notDeepEqual(wheel.instanceMatrix.array,before);
   }
   checkClearance(t);
+  const guide=require('../guide.js').racingLine(T,t);
+  scene.add(guide.mesh);
+  for(const s of [-5,0,120,t.totalLength-1]){
+    guide.draw({s,speed:86},.85);
+    const geo=guide.mesh.geometry;
+    assert(geo.attributes.position.array.every(Number.isFinite));
+    assert(geo.attributes.color.array.every(Number.isFinite));
+    assert(geo.drawRange.count<=geo.attributes.position.count);
+    assert(geo.drawRange.count>650);
+  }
+  guide.dispose();assert.equal(scene.children.length,1);
   for(const m of t.group.children){
     m.computeBoundingSphere?.();m.geometry.computeBoundingSphere();
     assert(Number.isFinite(m.geometry.boundingSphere.radius));

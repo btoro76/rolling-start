@@ -7,12 +7,13 @@ function fade(x, near, far) {
 }
 
 // Keep all state scalar so the post-finish pack can be copied independently.
-export function create(level, id = 39) {
+export function create(level, id = 39, {draft=100, slingshot=100} = {}) {
   return {
+    draftScale:draft/100, boostScale:slingshot/100,
     charge: 0, remaining: 0, grace: 0, target: -1, origin: 0,
     duration: 2.5 - level,
-    tow: (level <= .5 ? 12 - 6 * level : 11 - 4 * level) / MPH,
-    boost: (20 - 8 * level) / MPH,
+    tow: (level <= .5 ? 12 - 6 * level : 11 - 4 * level) / MPH * draft/100,
+    boost: (20 - 8 * level) / MPH * slingshot/100,
     pursuit: .35 + .65 * ((id * 17 + 5) % 39) / 38,
     passLane: null, strength: 0
   };
@@ -31,7 +32,7 @@ export function scan(d, car, cars, player, length) {
   d.gap = Infinity;
   d.lead = -1;
   d.offset = 0;
-  if (d.remaining > 0 || car.speed <= 45) return;
+  if ((!d.tow && !d.boost) || d.remaining > 0 || car.speed <= 45) return;
   const locked = d.charge === 1;
   for (let i = 0; i < cars.length + (player ? 1 : 0); i++) {
     const other = i === cars.length ? player : cars[i];
@@ -58,6 +59,7 @@ export function advance(d, car, dt, throttle, brake, interrupted = false) {
     reset(d);
     return;
   }
+  if (!d.boost) return;
   if (d.remaining > 0) {
     d.remaining = Math.max(0, d.remaining - dt);
     if (!d.remaining) d.passLane = null;
@@ -115,6 +117,7 @@ export function bonus(d, wake) {
 }
 
 export function render(panel, d) {
+  if (!d?.boost) d=null;
   panel.classList.toggle("hidden", !d);
   if (!d) return;
   const mode = d.remaining > 0 ? "active" : d.charge === 1 ? "ready" : "draft";

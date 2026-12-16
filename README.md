@@ -2,15 +2,26 @@
 
 **[Play Rolling Start](https://btoro76.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
 
-**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard controls are also supported.
+**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touch controls are also supported.
 
 Drive **#41** against 39 rivals. Start from the back in Quick Race or qualify for a starting position in Season.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at 360 Parkway](screenshots/parkway.jpg)
 
-## Realism slider (this fork)
+## Settings
 
-Serve this fork from a static HTTP server (for example, `python -m http.server 8000` from the repository root). Adjust **Realism** on the title screen before starting a race or practice run. The setting is remembered locally. On a controller, use D-pad up/down to adjust; left/right still selects the transmission.
+Open **Settings** from the title screen (S or R1), Season, or the pause menu. Use the tabs or controller shoulder buttons to change sections, then the D-pad to move and adjust. Settings save locally. Changes to the gearbox, difficulty, realism and bonuses apply on the next start or restart. Driving controls, units, audio and the guide change on resume.
+
+- **Racing** changes the qualifying and race pace of all 39 rivals. Easy, Normal, Hard and Expert use 93%, 100%, 102% and 104% of target pace. Normal preserves the original balance. Draft and slingshot scale their respective bonuses independently for everyone from 0% to 150%. At 0% slingshot the charge meter disappears. Records with custom pace or bonuses are separate.
+- **Racing line** is optional on all five circuits. Follow the chevrons. Green means accelerate, amber means lift and red means brake. Cyan marks drift entry and hold, violet marks the release. The guide assumes a clear track. It responds to speed, realism and tire wear.
+- **Controls** offers automatic device detection or a specific input, automatic or manual transmission, and mph or km/h. Touch supports simultaneous steering and pedals, camera, pause and manual gear changes.
+- **Audio** uses the existing master sound and music levels and announcer switch.
+
+Run `node tests/settings.test.cjs` to check saved settings, line continuity, driving cues, independent bonuses and qualifying pace.
+
+## Realism slider
+
+Serve this fork from a static HTTP server (for example, `python -m http.server 8000` from the repository root). Adjust **Realism** in **Settings → Racing** before starting a race or practice run.
 
 - **0%:** arcade handling and race timing, with the strongest slingshot.
 - **50%:** a mix of arcade and grip-limited handling, with more measured acceleration, braking and drafting.
@@ -58,14 +69,14 @@ Run `node tests/ironworks.test.cjs` to check the generated track, scene switchin
 - Select **Season** (keyboard Q or controller L1) for a five-race championship. Round 2 is at Ironworks Speedway and Round 3 is at Golden State Raceway. Rounds 1, 4 and 5 are at 360 Parkway. Previously earned grids stay at the track where you qualified.
 - Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
 - Golden State runs five laps, Ironworks runs 12 and Parkway runs eight. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
-- Your qualifying grid and completed race results are saved locally. The dedicated Season menu offers the next qualifier/race, championship and past race results, solo track practice, drift practice, and a confirmed restart. Realism and transmission are held constant for the season.
+- Your qualifying grid and completed race results are saved locally. The dedicated Season menu offers the next qualifier/race, championship and past race results, solo track practice, drift practice, and a confirmed restart. Changing settings preserves your points and any starting grid already earned.
 - **Quick Race** offers 360 Parkway, Ironworks and Golden State. Drift practice stays at 360 Parkway.
 - Race results show all 40 drivers by elapsed finish time, opening on the page containing your finishing position. Opponents still racing when you finish are simulated to the line. Older saved races retain positions but do not have finish times.
 - Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests. Run `node tests/golden-race.test.cjs` for Golden State qualifying and a 40-car race.
 
 ## Your first race
 
-Open the game in a desktop browser.
+Open the game in a browser.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** to race.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
@@ -107,7 +118,7 @@ Tap the brake as you turn left. The gearbox handles the downshift. Release the b
 | Pause | Esc | Options |
 | Retry drift practice | D | Square |
 
-Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open the pause menu to adjust the mix or turn off the announcer.
+Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open Pause → Settings → Audio to adjust the mix or turn off the announcer.
 
 ## Credits
 

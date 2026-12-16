@@ -1,6 +1,7 @@
+import {installSettings} from "./settings.js?v=1";
 import {trackSelector} from "./ironworks.js?v=6";
-import * as Drafting from "./drafting.js?v=1";
-import {installSeason} from "./season.js?v=10";
+import * as Drafting from "./drafting.js?v=2";
+import {installSeason} from "./season.js?v=11";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -144,9 +145,9 @@ class Zc{`],
   ['const vA=this.steerInput*W*20.5','const vA=this.steerInput*W*20.5*(1-.16*push)'],
   ['this.gear===4?1.25:1.7*z','this.gear===4?(this.blackwater?2:1.25):1.7*z'],
   ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+(this.draftRun?slipstream.bonus(this.draftRun,this.wake):realMix(7,2.2)*this.wake)'],
-  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+(this.draftRun?.remaining>0?7:realMix(6,2.6)*this.wake))*(1-.53*V)*A'],
+  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+(this.draftRun?.remaining>0?7*this.draftRun.boostScale:realMix(6,2.6)*this.wake*(this.draftRun?.draftScale??1)))*(1-.53*V)*A'],
   // Raise the original 98 m/s ceiling just enough for manual fourth at +20 mph.
-  ['this.speed=Nt(this.speed,0,98);const gA=', 'this.speed=Nt(this.speed,0,this.draftRun?100:98);const gA='],
+  ['this.speed=Nt(this.speed,0,98);const gA=', 'this.speed=Nt(this.speed,0,this.draftRun?100+10*Math.max(0,this.draftRun.boostScale-1):98);const gA='],
   ['this.crash.flying)return this.isDrifting=this.isDrafting=', 'this.crash.flying)return this.draftRun&&slipstream.reset(this.draftRun),this.isDrifting=this.isDrafting='],
   ['-rA*A}', '-rA*realMix(1,1.4)*A}'],
   ['this.lateralVel=Pt(this.lateralVel,u,$,A),this.lateral+=this.lateralVel*A', `if(i||realism===0)this.lateralVel=Pt(this.lateralVel,u,$,A);else{
@@ -173,8 +174,8 @@ class Zc{`],
   ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+(a.id==="golden"?goldenTarget(t,Q,B,w):a.id==="black"?blackTarget(t,Q):a.ironworks?ironTarget(t,B,w):realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6))'],
   ['let D=t.targetLateral+Math.sign(Q.curvature)*B*(2+e%3),S=0', 'let D=a.ironworks?ironLine(t,this.variation):t.targetLateral+Math.sign(Q.curvature)*B*(2+e%3),S=0'],
   ['advance(A,t,s){A.totalDistance+=A.speed*s,A.s=t.wrapS(A.totalDistance)', 'advance(A,t,s){let ratio=1;if(t.ironworks){const sample=t.sampleAt(A.s);const k=sample.curvature/(1-.64*sample.curvature*A.lateral*Math.cos(sample.bank));ratio+=Nt(k*A.lateral*.48,-.04,.04)}A.totalDistance+=A.speed*s*ratio,A.s=t.wrapS(A.totalDistance)'],
-  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=a.id==="black"?0:(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
-  ['this.key="rollingstart.777.8laps.v1."+A', 'this.key=(this.tourVenue?"rollingstart."+this.tourVenue+"."+(this.tourMode||"practice")+".v1.":t===12?(this.ironRace?"rollingstart.ironworks.race.12.v1.":"rollingstart.ironworks.practice.12.v1."):"rollingstart.777.8laps.v1.")+A+(realism?(".realism."+Math.round(realism*100)):"")'],
+  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=a.id==="black"?0:(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)*(a.rivalPace??1)'],
+  ['this.key="rollingstart.777.8laps.v1."+A', 'this.key=(this.tourVenue?"rollingstart."+this.tourVenue+"."+(this.tourMode||"practice")+".v1.":t===12?(this.ironRace?"rollingstart.ironworks.race.12.v1.":"rollingstart.ironworks.practice.12.v1."):"rollingstart.777.8laps.v1.")+A+(realism?(".realism."+Math.round(realism*100)):"")+(this.setupKey||"")'],
   ['Array.isArray(s)&&s.length===16&&s.every((i,a)=>Number.isFinite(i)', 'Array.isArray(s)&&s.length===2*t&&s.every((i,a)=>Number.isFinite(i)'],
   ['const s=!A&&this.splits.length===16&&(!this.best.length||this.splits[15]<this.best[15])','const last=this.rows.length*2-1,s=!A&&last>=7&&this.splits.length===last+1&&(!this.best.length||this.splits[last]<this.best[last])'],
   ['this.best.length?Gr(this.best[15]):','this.best.length?Gr(this.best[last]):'],
@@ -184,8 +185,18 @@ class Zc{`],
   ['`+15s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +15s"', '`+${realLap(this.track)}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realLap(this.track)+"s"'],
   ['A.speed=88,A.syncTransform', 'A.speed=realMix(88,67),A.syncTransform'],
   ['this.currentLapTime>12)', 'this.currentLapTime>realMix(12,22))'],
-  ['if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))', 'if(e.target instanceof HTMLInputElement&&e.target.id==="realism-slider")return;if(!(this.pause.open||e.metaKey||e.altKey||e.ctrlKey))'],
-  ['A.pressed(3)&&this.switchUnits(),A.pressed(14)', 'A.pressed(3)&&this.switchUnits(),(A.pressed(12)||A.pressed(13))&&changeRealism(A.pressed(12)?5:-5),A.pressed(14)'],
+  // Route inputs at the same fixed timestep as the original keyboard and gamepad.
+  ['this.transmission=e,s.setAttribute','this.transmission=e,this.setup?.gear(e),s.setAttribute'],
+  ['this.practice=A,this.completedRace=!1','this.practice=A,this.setup?.apply(),this.completedRace=!1'],
+  ['this.phase="title",this.cameraMode=0,this.resetWorld()', 'this.phase="title",this.setup?.apply(),this.cameraMode=0,this.resetWorld()'],
+  ['resetCorner(){this.resetWorld();','resetCorner(){this.setup?.apply();this.resetWorld();'],
+  ['this.track.updateScenery(t),this.track.shutter','this.setup?.frame(),this.track.updateScenery(t),this.track.shutter'],
+  ['const a=A.pressed(0)||A.pressed(9);if(this.pause.open)', 'if(this.setup?.padMenu(A))return;const a=A.pressed(0)||A.pressed(9);if(this.pause.open)'],
+  ['if(A.pressed(9))return this.pauseRace();if(this.practice','if(A.pressed(9))return this.pauseRace();if(this.setup&&this.setup.mode()!=="Controller"){A.steer=A.gas=A.brake=0;return}if(this.practice'],
+  ['get gas(){return this.keys.has','get gas(){return this.setup?.drive.has("gas")||this.keys.has'],
+  ['get brake(){return this.brakeTap','get brake(){return this.setup?.drive.has("brake")||this.brakeTap'],
+  ['readInput(){const A=this.keys.has("ArrowLeft"),t=this.keys.has("ArrowRight")','readInput(){const A=this.keys.has("ArrowLeft")||!!this.setup?.drive.has("left"),t=this.keys.has("ArrowRight")||!!this.setup?.drive.has("right")'],
+  ['this.pad.connected?"HOLD R2 FOR GAS"','this.setup?.mode()==="Touch"?"HOLD GAS":this.setup?.mode()==="Controller"&&this.pad.connected?"HOLD R2 FOR GAS"'],
   ['if(this.phase==="racing"){const s=this.player.crash.flying', 'if(this.phase==="racing"){this.raceResults?.beforeStep();const s=this.player.crash.flying'],
   ['this.practice?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update', '(this.practice||this.season?.qualifying)?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update'],
   ['this.draft=M.draftFactor,this.currentLapTime+=A', 'if(this.player.draftRun&&(g.wallHitIntensity>0||M.playerCollisionIntensity>0))slipstream.reset(this.player.draftRun);this.draft=M.draftFactor,this.currentLapTime+=A'],
@@ -194,7 +205,7 @@ class Zc{`],
   ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
   ['this.practice?[]:this.aiPack.cars', '(this.practice||this.season?.qualifying)?[]:this.aiPack.cars'],
   ['this.audio.announce("Eight laps! Fire it up!")', '[2,8].includes(this.player.totalLaps)&&this.audio.announce(this.player.totalLaps===2?"Two laps! Fire it up!":"Eight laps! Fire it up!")'],
-  ['const Q=e.code;if(', 'const Q=e.code;if(this.season?.menuKey(e))return;if('],
+  ['const Q=e.code;if(', 'const Q=e.code;if(this.setup?.isOpen||this.season?.menuKey(e))return;if(this.phase==="title"&&Q==="KeyS"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();this.setup?.open();return}if(this.phase!=="title"&&this.setup&&!this.setup.keyboard&&/^(Arrow|Key[ZXAS]|Digit[1-4])/.test(Q))return;if('],
   ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
   ['if(this.phase==="title"||this.phase==="finished"){if(this.phase==="title")A.pressed', 'if(this.phase==="title"||this.phase==="finished"){if(this.season?.menuPad(A))return;if(this.phase==="title")A.pressed'],
   ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
@@ -202,27 +213,13 @@ class Zc{`],
   ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));v(this,"draftEl",document.getElementById("draft-meter"));'],
   ['Ni(this.transModeEl,A.transmission),this.needle.style.transform', 'Ni(this.transModeEl,A.transmission),slipstream.render(this.draftEl,A.draftRun),this.gripEl.classList.toggle("hidden",!A.raceWear),A.raceWear&&Ni(this.gripEl,"GRIP "+Math.round(100*raceGrip(A.raceWear))+"%"),this.needle.style.transform'],
   ['new Jl;', `const realismGame=new Jl;
-const realismSlider=document.getElementById("realism-slider");
-const realismValue=document.getElementById("realism-value");
-const realismHint=document.getElementById("realism-hint");
-function displayRealism(){
-  const percent=Math.round(realism*100);
-  realismSlider.value=String(percent);
-  realismValue.textContent=percent+"%";
-  realismSlider.setAttribute("aria-valuetext",percent+"% realism");
-  realismHint.textContent=percent===0?"Original arcade handling":percent<40?"More weight and longer braking":percent<75?"Progressive grip, longer braking and tighter field":"Brake early, manage grip and race a tighter field";
+function setLevel(value){
+  realism=value;
+  try{localStorage.setItem("rollingstart.realism",String(value))}catch{}
 }
-function changeRealism(delta){realismSlider.value=String(Nt(Number(realismSlider.value)+delta,0,100));realismSlider.dispatchEvent(new Event("input"));}
-realismSlider.addEventListener("input",()=>{
-  realism=Nt(Number(realismSlider.value)/100,0,1);
-  try{localStorage.setItem("rollingstart.realism",String(realism))}catch{}
-  displayRealism();
-});
-realismSlider.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();realismSlider.blur();realismGame.startRace()}});
-displayRealism();
 globalThis.RollingSeasonInstall(realismGame,{
   getRealism:()=>realism,
-  setRealism:value=>{realism=value;displayRealism();},
+  setRealism:setLevel,
   format:Gr,ordinal:bQ,rivals:Al,formatSpeed:mph=>lr(mph/Wr)+" "+yi(),
   selectTrack:globalThis.RollingIronworks(realismGame,{
     Vec:N,Group:zt,Mesh:jA,Geometry:rt,Attribute:pA,Texture:jt,Lit:js,Basic:Kt,
@@ -230,6 +227,7 @@ globalThis.RollingSeasonInstall(realismGame,{
     srgb:Ct,repeat:Cs,double:ct,back:qt
   })
 });
+globalThis.RollingSettingsInstall(realismGame,{Geometry:rt,Attribute:pA,Basic:Kt,Mesh:jA,Color:GA,double:ct},yi,setLevel,()=>realism);
 // Install outside the season controller so both race modes receive fresh
 // profiles, but solo qualifying and drift practice never receive them.
 const oldRaceTitle=realismGame.returnToTitle.bind(realismGame);
@@ -242,8 +240,8 @@ const clearRaceProfiles=()=>{
 realismGame.season.onRaceStarted=function(practice=false){
   clearRaceProfiles();
   if(!practice&&!realismGame.season.qualifying&&realismGame.phase==="countdown"){
-    realismGame.player.draftRun=slipstream.create(realism);
-    for(const car of realismGame.aiPack.cars)car.draftRun=slipstream.create(realism,car.id);
+    realismGame.player.draftRun=slipstream.create(realism,39,realismGame.track.tuning);
+    for(const car of realismGame.aiPack.cars)car.draftRun=slipstream.create(realism,car.id,realismGame.track.tuning);
     if(realism<.25)return;
     const seed=Math.floor(Math.random()*4294967296)>>>0;
     const length=realismGame.track.totalLength,laps=realismGame.player.totalLaps;
@@ -255,6 +253,7 @@ realismGame.returnToTitle=function(){clearRaceProfiles();return oldRaceTitle()};
 ];
 
 async function load(){
+  globalThis.RollingSettingsInstall=installSettings;
   globalThis.RollingIronworks=trackSelector;
   globalThis.RollingDraft=Drafting;
   globalThis.RollingSeasonInstall=installSeason;
