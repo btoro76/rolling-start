@@ -1,4 +1,4 @@
-import {buildTour,tour} from "./tour.js?v=2";
+import {buildTour,tour} from "./tour.js?v=3";
 // Ironworks Speedway. The same sampled frames drive the car, the mesh and the map.
 const PI=Math.PI, length=.65*1609.344;
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};

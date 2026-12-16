@@ -1,3 +1,4 @@
+import {countryside,vergeHeight,meadow} from "./golden-state.js?v=1";
 // Practice circuits. Coordinates are metres, Y is up, and the start faces -Z.
 const PI=Math.PI,TAU=2*PI,clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
@@ -102,14 +103,19 @@ export function buildTour(T,prototype,id,player){
     geo.setAttribute('position',new Attribute(positions,3));geo.setAttribute('uv',new Attribute(uv,2));
     geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.double;mesh(geo,mat);
   }
+  let scenery={};
   const batches=new Map(),dummy=new Node(),up=vec(0,1,0);
   function instance(kind,c){
     dummy.updateMatrix();
-    if(!batches.has(kind))batches.set(kind,[]);
-    batches.get(kind).push([dummy.matrix.clone(),new Color(c)]);
+    // Keep dense vegetation in local batches for frustum and shadow culling.
+    const {x,z}=dummy.position;
+    const cell=ca&&['oak','vine','box','trunk','petals','rock','grape'].includes(kind)?
+      kind+':'+Math.floor((x+435)/290)+','+Math.floor((z+480)/320):kind;
+    if(!batches.has(cell))batches.set(cell,{kind,list:[]});
+    batches.get(cell).list.push([dummy.matrix.clone(),new Color(c)]);
   }
-  function shape(kind,p,x,y,z,color,angle=0){
-    dummy.position.copy(p);dummy.rotation.set(0,angle,0);dummy.scale.set(x,y,z);instance(kind,color);
+  function shape(kind,p,x,y,z,color,angle=0,pitch=0){
+    dummy.position.copy(p);dummy.rotation.set(pitch,angle,0,"YXZ");dummy.scale.set(x,y,z);instance(kind,color);
   }
   const block=(...a)=>shape('box',...a),ball=(...a)=>shape('rock',...a),light=(...a)=>shape('light',...a);
   function beam(a,b,r,c,lit=false){
@@ -180,6 +186,7 @@ export function buildTour(T,prototype,id,player){
   const pavement=new Lit({map:asphalt}),repeats=Math.round(length/31);
   t.motionSurface(pavement,length/repeats);
   ribbon(r=>[at(r,-t.wallOffset),at(r,t.wallOffset)],pavement,repeats);
+  const turf=ca?meadow(T,canvas):null;
   for(const side of [-1,1]){
     const x=side*t.wallOffset,H=ca?.78:1.12;
     ribbon(r=>[at(r,x),at(r,x,H)],new Lit({color:ca?0xece0c5:nv?0x402649:0xcac1a7}));
@@ -187,12 +194,12 @@ export function buildTour(T,prototype,id,player){
     ribbon(r=>[at(r,x,H),at(r,x+.35*side,H)],new Lit({color:0xf0e6df}));
     ribbon(r=>{const a=at(r,x),b=a.clone();b.y=ca?-3:bay?10:3;return [a,b]},new Lit({color:ca?0xbd8645:0x51414b}));
     if(ca){
-      // Keep the far side of the bluff low to let the Pacific fill the downhill view.
-      const coast=r=>side>0&&r.s<1070;
-      const verge=(r,d,h)=>{const p=roadside(r.s,x+side*d);p.y+=h;return p};
-      ribbon(r=>[at(r,x),verge(r,8,-.18)],new Lit({color:0xe7b94a}));
-      ribbon(r=>[verge(r,8,-.18),verge(r,35,coast(r)?-13:2)],new Lit({color:0xcba03e}));
-      ribbon(r=>[verge(r,35,coast(r)?-13:2),verge(r,67,-r.pos.y-3)],new Lit({color:0xa86a3d}));
+      const verge=(r,d)=>{const p=roadside(r.s,x+side*d);p.y+=vergeHeight(r.s,side,d);return p};
+      const pair=(a,b)=>side<0?[b,a]:[a,b];
+      for(const [from,to,color] of [[0,8,0xe7b94a],[8,35,0xd0a04b],[35,47,0xc58d3f]]){
+        ribbon(r=>pair(verge(r,from),verge(r,to)),new Lit({color,map:turf}),Math.round(length/19));
+      }
+      ribbon(r=>{const end=roadside(r.s,x+side*67);end.y=-3;return pair(verge(r,47),end)},new Lit({color:0xa86a3d}));
     }
   }
   t.buildStartLine();
@@ -245,19 +252,19 @@ export function buildTour(T,prototype,id,player){
     const ocean=mesh(new Plane(3800,1770),new Basic({map:sea}));
     ocean.rotation.x=-PI/2;ocean.position.z=-1165;ocean.name='Pacific Ocean';
     // Rolling dry grassland underneath the elevated ribbon.
-    const grid=new Plane(2150,1540,86,77);grid.rotateX(-PI/2);
+    const grid=new Plane(2150,1540,150,110);grid.rotateX(-PI/2);
     const pos=grid.attributes.position;
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i)+335;
       const bluff=399+13*Math.sin(x*.021)+6*Math.cos(x*.046);
-      pos.setXYZ(i,x,5+89*ease((z+378)/370)+12*Math.sin(x*.011)*ease((z+320)/290)-20*ease((-z-bluff)/35),z);
+      const foothills=ease((Math.hypot(x,z)-505)/190)*ease((z+245)/165);
+      const ridge=98+31*Math.sin(x*.022+z*.013)+24*Math.cos(z*.035-x*.012)+16*Math.sin(x*.048+z*.037);
+      const height=5+89*ease((z+378)/370)+12*Math.sin(x*.011)*ease((z+320)/290)-20*ease((-z-bluff)/35);
+      pos.setXYZ(i,x,height+foothills*ridge,z);
     }
-    grid.computeVertexNormals();mesh(grid,new Lit({color:0xdcae51}));
-    for(let i=0;i<30;i++){
-      const a=i*TAU/30;
-      const x=Math.sin(a)*725,z=Math.cos(a)*710;
-      if(z>-200)ball(vec(x,65,z),140+random()*125,60+random()*90,140,pick([0xe1b550,0xb09943,0xd09440]),a);
-    }
+    const uv=grid.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*42,uv.getY(i)*30);
+    grid.computeVertexNormals();mesh(grid,new Lit({color:0xe3b559,map:turf}));
     for(let i=0;i<110;i++){
       const x=random()*1800-900,z=-445-random()*750;
       light(vec(x,.45,z),6+random()*33,.17,.95,0x96eeff);
@@ -280,57 +287,7 @@ export function buildTour(T,prototype,id,player){
       light(vec(x,1,z),18,.25,2.3,0xbbf7ef,.19*Math.cos(x*.021));
       if(Math.cos(i*.52)>.22)shape('stone',vec(x,0,z+5),13,6+6*Math.sin(i*1.5),11,0x9b6141,i);
     }
-    function oak(p,k){
-      const P=(a,b,c)=>vec(p.x+a*k,p.y+b*k,p.z+c*k);
-      beam(P(0,-9,0),P(1,9,0),2.4*k,0x573b2c);
-      for(let j=0;j<7;j++){
-        const a=j*2.4,x=Math.cos(a),z=Math.sin(a),h=11+random()*8;
-        const elbow=P(x*7,h-5,z*7),crown=P(x*10,h,z*10);
-        beam(P(1,6,0),elbow,1.27*k,0x5a3928);beam(elbow,crown,.83*k,0x5a3928);
-        shape('canopy',crown,k*8,k*5,k*8,pick([0x526624,0x425e29,0x315126,0x6d7f2c]),a);
-        shape('canopy',P(x*9,h+3,z*9),k*6,k*3.7,k*5,0x86942c,a);
-      }
-    }
-    for(let s=34;s<length;s+=46+random()*46){
-      for(const side of [-1,1]){
-        if(!clear(s,side)||side===1&&s<1100||side===-1&&s>1640&&s<2220)continue;
-        oak(roadside(s,side*(34+random()*16)),.84+random()*.72);
-      }
-    }
-    for(let s=0;s<length;s+=3.2){
-      const side=pick([-1,1]);
-      for(let i=0;i<3;i++){
-        const p=roadside(s+random()*3,side*(15+random()*6));
-        ball(p,1.45,.72,1.25,0x88932d);
-        p.y+=.63;
-        const c=pick([0xff630c,0xff8c00,0xffbf00]);
-        for(let j=0;j<3;j++){
-          const a=j*TAU/3+s;
-          shape('petals',vec(p.x+.52*Math.sin(a),p.y+.21*Math.cos(a),p.z+.48*Math.cos(a)),.43,.43,.43,c,a);
-        }
-      }
-    }
-    // The inland straight passes a terracotta mission and rows of vines.
-    const {P,angle}=stage(1940,-53);
-    for(const x of [-31,31]){
-      block(P(x,2,0),57,20,18,0xffe9b2,angle);
-      for(let j=0;j<6;j++)block(P(x,12+j*.76,0),60,1,21-j*3.35,0xb74420,angle);
-      for(let j=-3;j<=3;j++){
-        const a=x+j*7.5;
-        block(P(a,4,9.1),5,8,.35,0x553124,angle);ball(P(a,8,9.1),2.5,2.55,.38,0x553124,angle);
-      }
-    }
-    block(P(0,10,0),17,42,16,0xffda8b,angle);
-    block(P(0,23,8.1),8,10,.4,0x4c3023,angle);ball(P(0,27,8.1),4,3,.55,0x4c3023,angle);
-    ball(P(0,22,8.6),2.8,3,2,0xffac29);
-    ball(P(0,31,0),10,10,10,0xc74922);
-    for(let s=1630;s<2210;s+=6){
-      if(Math.abs(s-1940)<90)continue;
-      for(let j=0;j<9;j++){
-        const p=roadside(s,-21-j*5);
-        ball(p,2.2,2.2,3.75,j%2?0x507323:0x769326,stage(s,-20).angle);
-      }
-    }
+    scenery=countryside({T,t,roadside,shape,block,beam,ball,canvas,random,pick,clear,vec});
   }
 
   if(bay){
@@ -511,14 +468,14 @@ export function buildTour(T,prototype,id,player){
     const loop=a=>[20+11*Math.cos(a),43+12*Math.sin(a),1];
     for(let j=0;j<40;j++)tube(loop(TAU*j/40),loop(TAU*(j+1)/40),.36,amber);
   }
-  for(const [kind,list] of batches){
+  for(const {kind,list} of batches.values()){
     const glow=['light','tube','bulb'].includes(kind);
-    const geo=kind==='leaf'?new Cylinder(.025,1,1,4):
+    const geo=scenery[kind]?.geo??(kind==='leaf'?new Cylinder(.025,1,1,4):
       kind==='moss'?new Cylinder(1,.09,2,5):
       kind==='petals'?new Cylinder(1,.19,1.45,6):
       kind==='canopy'||kind==='stone'?new Sphere(1,9,7):
       kind==='rock'||kind==='bulb'?new Sphere(1,8,6):
-      kind==='box'||kind==='light'?new Box(1,1,1):new Cylinder(kind==='trunk'?.66:1,1,1,kind==='trunk'?6:12);
+      kind==='box'||kind==='light'?new Box(1,1,1):new Cylinder(kind==='trunk'?.66:1,1,1,kind==='trunk'?6:12));
     const rugged=kind==='stone'||kind==='canopy';
     if(rugged){
       const attr=geo.attributes.position;
@@ -529,8 +486,10 @@ export function buildTour(T,prototype,id,player){
       }
       geo.computeVertexNormals();
     }
-    const batch=new Instances(geo,glow?new Basic():new Lit({flatShading:rugged}),list.length);
+    const batch=new Instances(geo,glow?new Basic():new Lit({flatShading:rugged,map:scenery[kind]?.map??null}),list.length);
     list.forEach(([mat,c],i)=>{batch.setMatrixAt(i,mat);batch.setColorAt(i,c)});
+    batch.name=kind;
+    batch.castShadow=ca&&['oak','trunk','vine','box','mission','tank'].includes(kind);
     batch.receiveShadow=!glow;t.group.add(batch);
   }
   return t;

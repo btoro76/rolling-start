@@ -22,6 +22,38 @@ const park=Object.create(Rl.prototype);park.group=new T.Group();
 const scene=new T.Group(),sun={color:new T.Color(0xfffdda)},game={scene,track:park,daylight:{sun}};
 scene.add(park.group);
 const {tour}=require('../tour.js'),select=trackSelector(game,T);
+function checkGolden(t){
+  // Compare oriented bounds to a moving, banked corridor every metre.
+  const road=Array.from({length:Math.ceil(t.totalLength)},(_,i)=>t.sampleAt(i));
+  const delta=new T.Vec();
+  let minMission=Infinity;
+  for(const m of t.group.children.filter(m=>m.isInstancedMesh)){
+    m.geometry.computeBoundingBox();
+    const bb=m.geometry.boundingBox;
+    const half=bb.getSize(new T.Vec()).multiplyScalar(.5),origin=bb.getCenter(new T.Vec());
+
+    for(let i=0;i<m.count;i++){
+      const matrix=m.matrix.clone();m.getMatrixAt(i,matrix);
+      const center=origin.clone().applyMatrix4(matrix);
+      const axes=[half.x,half.y,half.z].map((extent,j)=>new T.Vec().setFromMatrixColumn(matrix,j).multiplyScalar(extent));
+      const radius=axes.reduce((v,a)=>v+a.length(),0)+t.wallOffset+6;
+      const extent=v=>Math.abs(axes[0].dot(v))+Math.abs(axes[1].dot(v))+Math.abs(axes[2].dot(v));
+      for(const r of road){
+        delta.subVectors(center,r.pos);
+        if(m.name!=='mission'&&delta.lengthSq()>radius*radius)continue;
+        if(Math.abs(delta.dot(r.tangent))>extent(r.tangent)+.7)continue;
+        const clearance=Math.abs(delta.dot(r.right))-extent(r.right)-t.wallOffset;
+        if(m.name==='mission')minMission=Math.min(minMission,clearance);
+        if(clearance>0)continue;
+        const h=delta.dot(r.up),height=extent(r.up);
+        if(h+height<0||h-height>5)continue;
+        assert.fail(m.name+' intrudes on pavement at '+r.s.toFixed(1)+' m');
+      }
+    }
+  }
+  assert(Number.isFinite(minMission)&&minMission>10,'Mission must be set back from the wall');
+  console.log('Golden State trackside object clearance passed. Mission setback',minMission.toFixed(1),'m');
+}
 for(const [id,course] of Object.entries(tour)){
   select(id);
   const t=game.track;
@@ -46,6 +78,7 @@ for(const [id,course] of Object.entries(tour)){
     if(id==='black')assert(r.pos.y-r.right.y*t.wallOffset>10.6);
   }
   if(id==='golden'){
+    checkGolden(t);
     assert(t.samples.some(r=>r.curvature>.009)&&t.samples.some(r=>r.curvature<-.009));
     assert(t.sampleAt(0).pos.y-t.sampleAt(420).pos.y>85);
   }
