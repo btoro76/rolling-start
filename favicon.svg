@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Stock Car Fever</title>
+  <defs>
+    <linearGradient id="heat" x2="0" y2="1">
+      <stop stop-color="#fffec0"/><stop offset=".25" stop-color="#ffe113"/>
+      <stop offset=".58" stop-color="#ff9108"/><stop offset=".89" stop-color="#ff3319"/>
+    </linearGradient>
+    <linearGradient id="back" x2="0" y2="1">
+      <stop stop-color="#144593"/><stop offset="1" stop-color="#020821"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="13" fill="url(#back)"/>
+  <path d="M5 15h8v8H5zm8 8h8v8h-8zM3 31h8v8H3zm11-16h8V7h-8z" fill="#fff"/>
+  <path d="M5 44h35l-4 5H5zm4 9h23l-2 4H9z" fill="#ff4a13"/>
+  <path d="M24 12 60 7l-4 13-21 3-2 6 18-2-4 12-17 2-5 14-15 3Z" fill="#00091f" stroke="#020927" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M24 12 60 7l-4 13-21 3-2 6 18-2-4 12-17 2-5 14-15 3Z" fill="url(#heat)" stroke="#f0f8ff" stroke-width="2.7" stroke-linejoin="round"/>
+</svg>

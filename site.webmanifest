@@ -1,0 +1,20 @@
+{
+  "name": "Stock Car Fever",
+  "short_name": "Stock Car Fever",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#06163d",
+  "theme_color": "#081e54",
+  "icons": [
+    {
+      "src": "favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

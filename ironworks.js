@@ -403,7 +403,7 @@ export function trackSelector(game,T){
     });
     game.track=next;scene.add(next.group);
     const name=def?.name||(id==="iron"?"Ironworks Speedway":null);
-    document.title=name?"ROLLING START — "+name:title;
+    document.title=name?title+" — "+name:title;
     canvas?.setAttribute("aria-label",name?name+" practice":originalLabel);
     scene.background=name?new T.Color(def?.fog??0xffc28c):background;
     scene.fog=name?new T.Fog(def?.fog??0xf8bd91,180,id==="black"?590:id==="golden"?1450:840):fog;

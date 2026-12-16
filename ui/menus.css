@@ -1,0 +1,428 @@
+/* Stock Car Fever • Chrome Heat. Only menus own these styles. */
+@font-face{font-family:scfbroad;src:url('../fonts/barlow-900-italic.woff') format('woff');font-display:swap}
+@font-face{font-family:scfheavy;src:url('../fonts/barlow-condensed-900-italic.woff') format('woff');font-display:swap}
+@font-face{font-family:scfbar;src:url('../fonts/barlow-condensed-bold-italic.woff') format('woff');font-display:swap}
+@font-face{font-family:scfbody;src:url('../fonts/barlow-700-normal.woff') format('woff');font-display:swap}
+.fever,#game-loading{
+  --navy:#06163d;--gold:#ffdf14;--ice:#b5ddff;--edge:#7fa6e6;
+  --chrome:linear-gradient(#fff,#d9f0ff 35%,#4073be 49%,#6fb7fc 56%,white 78%,#acc7ed);
+  --heat:linear-gradient(#fffab8 5%,#ffe214 36%,#ff9e03 60%,#ff4023 85%);
+  --floor:repeating-linear-gradient(117deg,transparent 0 1.95cqw,#91beff09 1.95cqw 3cqw),linear-gradient(#123778,#061840 64%,#03112d);
+  --thin:scfbar,Impact,sans-serif;--strong:scfheavy,Impact,sans-serif;
+  --wide:scfbroad,Impact,sans-serif;--normal:scfbody,Arial,sans-serif;
+  font:400 16px/1.1 var(--normal);color:white;isolation:isolate;text-align:center;
+}
+.fever [hidden],#game-loading[hidden]{display:none!important}
+.fever :is(h1,h2,h3,b,strong){font-weight:400}
+.fever :empty:is(.context,.tag,.flame,small,#next-round){display:none}
+.fever .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap;overflow:hidden}
+.fever.overlay-screen,dialog.fever[open],#game-loading{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+  border:none;margin:0;display:flex;align-items:stretch;justify-content:flex-start;
+  overflow:auto;overscroll-behavior:contain;background:linear-gradient(90deg,#011438cd,#051d4b99,#011438cd);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
+dialog.fever::backdrop{background:#000a22ad;backdrop-filter:blur(5px)}
+.fever .menu{
+  position:relative;width:min(100%,151vh,1670px);width:min(100%,151dvh,1670px);flex:none;margin:auto;
+  container-type:inline-size;box-shadow:0 0 0 2px #a0caff62,0 12px 60px #020920b0;background:#06163d;
+}
+.fever .controls{padding:2.5cqw 4cqw 3.1cqw;display:flex;flex-direction:column;gap:2.3cqw;background:var(--floor)}
+.fever :is(.actions,#rounds,.tune-options,.tune-range,.pager){display:flex;align-items:stretch;gap:1.45cqw;justify-content:center}
+.fever :is(.actions,#rounds,.tune-options)>button{flex:1 1 0}
+.fever .actions button.primary{flex-grow:1.36}
+.fever #season-home #season-continue{flex-grow:1.84;font-size:3.12cqw}
+.fever #season-home.complete #season-continue{flex-grow:1.2}
+.fever :is(.utility,#setup-done,#practice-back,#close-help){align-self:center}
+.fever :is(#practice-back,#close-help,#setup-done){width:40%}
+.fever .utility{width:73%;gap:2cqw}
+.fever .utility button{min-height:6.1cqw}
+.fever .utility button:first-child{flex-grow:1.15}
+/* Grandstand plates. Only the bevel is clipped, so the hit area stays rectangular. */
+.fever button,#game-loading button{
+  --face:linear-gradient(#476db0,#22498b 43%,#214382 49%,#12316b 52%,#0a2053);
+  --bezel:clamp(2px,.44cqw,7px);
+  --cut:clamp(4px,1.02cqw,16px);
+  --shape:polygon(calc(2 * var(--cut)) 0,calc(100% - var(--cut)) 0,100% var(--cut),calc(100% - var(--cut)) calc(100% - var(--cut)),calc(100% - 2 * var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),var(--cut) var(--cut));
+  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:.35em;
+  border:0;color:white;background:none;min-width:0;min-height:6.8cqw;padding:.55cqw 1.6cqw;cursor:pointer;
+  filter:drop-shadow(0 .45cqw 0 #01091e);font:400 3cqw/1 var(--strong);text-transform:uppercase;
+  touch-action:manipulation;scroll-margin:12px;
+}
+.fever button::before,.fever button::after,#game-loading button::before,#game-loading button::after{
+  content:'';position:absolute;inset:0;z-index:-2;clip-path:var(--shape);background:var(--chrome);pointer-events:none
+}
+.fever button::after,#game-loading button::after{
+  inset:var(--bezel);z-index:-1;background:linear-gradient(124deg,transparent 16%,#ffffff0b 16% 30%,transparent 30%),var(--face);
+  box-shadow:inset 0 0 0 1.5px #04102d,inset 0 4px 0 #ffffff47
+}
+.fever button>span,#game-loading button>span{display:flex;align-items:center;justify-content:center;gap:.5em}
+.fever button svg{width:1em;height:1em;flex:none;stroke:var(--ice);stroke-width:2.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fever button.primary,#game-loading button{
+  --face:linear-gradient(#ff5840,#fa1c25 43%,#e1071c 48%,#bd0618 51%,#fa1c2d);
+  font:400 3.45cqw/1 var(--wide);text-shadow:0 .06em #930819;min-height:7.3cqw;
+}
+.fever button.primary span:before,.fever button.primary span:after,#game-loading button span:before,#game-loading button span:after{
+  content:'';width:.85em;height:.7em;flex:none;background:#ffefaf;
+  clip-path:polygon(0 0,25% 0,50% 50%,25% 100%,0 100%,25% 50%,0 0,50% 0,75% 0,100% 50%,75% 100%,50% 100%,75% 50%,50% 0)
+}
+.fever button:is([aria-pressed=true],.selected){
+  --face:linear-gradient(#fffab0,#ffe941 48%,#ffd411 51%,#ffbc12);color:var(--navy);
+}
+.fever button:is([aria-pressed=true],.selected)::after{
+  background:linear-gradient(35deg,#e51412 50%,transparent 51%) 5% 38% / .4em .25em no-repeat,
+  linear-gradient(145deg,#e51412 50%,transparent 51%) 5% 62% / .4em .25em no-repeat,var(--face);
+}
+.fever button.danger{color:#ffac93;font-size:2.42cqw;--chrome:linear-gradient(#ffb9a1,#b84f57,#ffae92)}
+.fever button:is(:focus-visible,.pad-focus),.fever :is(input,a):focus-visible,#game-loading button:focus-visible{outline:3px solid #8af3ff;outline-offset:2px}
+@media(hover:hover){.fever button:enabled:hover,#game-loading button:hover{filter:brightness(1.24) drop-shadow(0 .42cqw #01091e)}}
+.fever button:active{transform:translateY(2px)}
+.fever button:disabled{opacity:.46;filter:grayscale(.55);cursor:default}
+/* Slipstream title, course illustration and signature. */
+.fever .banner{
+  position:relative;isolation:isolate;display:grid;align-content:start;text-align:left;
+  background:linear-gradient(90deg,#061639df 0%,#062456c2 55%,#08153894),var(--art,none) center 48%/cover,#123776;
+  border-bottom:.5cqw solid var(--gold);box-shadow:0 .35cqw #f2261b;z-index:1;
+  min-height:12.4cqw
+}
+.fever .banner:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#02133747,#03153c77)}
+.fever .ribbon{width:52cqw;margin-left:1.4cqw}
+.fever .ribbon canvas,.fever .signature{display:block;width:100%;height:auto}
+.fever .banner .signature{position:absolute;right:2.6cqw;top:0;width:17.6cqw}
+.fever .context,.fever .facts,.fever .place p,.fever #next-round{
+  text-transform:uppercase;letter-spacing:.043em;font:400 1.9cqw/1.15 var(--normal);
+  text-shadow:0 2px 2px #020d2b
+}
+.fever .event{margin-left:4.8cqw;padding-bottom:1.35cqw;max-width:90cqw}
+.fever .banner:not(.hero) .event:not(:has(.context:not(:empty),.flame:not(:empty))){display:none}
+.fever .tag{display:inline-flex;align-items:center;justify-content:center;color:var(--navy);text-transform:uppercase;
+  font:400 2.25cqw/1 var(--thin);background:linear-gradient(#fff79e,#ffd415,#ffb900);padding:.56cqw 1.92cqw;
+  clip-path:polygon(.65cqw 0,100% 0,calc(100% - .65cqw) 100%,0 100%)}
+.fever .flame{font:400 5.22cqw/1.02 var(--strong);text-transform:uppercase;color:#ffda15}
+@supports(background-clip:text){.fever .flame{background:var(--heat);background-clip:text;color:transparent;filter:drop-shadow(.05em .065em #010e30);padding-right:.09em}}
+.fever .hero{
+  min-height:33.65cqw;background:linear-gradient(90deg,#011539,#02173bea 29%,#01153938 67%,#0115390a),var(--art) center/cover
+}
+.fever .hero:before{background:linear-gradient(#021132b5,#041a4400 38% 57%,#041636f2)}
+.fever .hero .ribbon{width:75cqw}
+.fever .hero .flame{margin:1.28cqw 0 1.18cqw}
+.fever .hero .event{padding-bottom:1.75cqw;margin-top:.8cqw}
+.fever .hero .signature{width:18.6cqw}
+.fever .band{
+  background:linear-gradient(101deg,transparent .75cqw,#ffdf14 .75cqw 1.45cqw,#f34523 1.45cqw 2.04cqw,transparent 2.04cqw),
+  linear-gradient(#265bb7,#0b337e);font:400 2.86cqw/1.05 var(--thin);
+  border-block:1.5px solid #a7d7ff;clip-path:polygon(.8cqw 0,100% 0,calc(100% - .8cqw) 100%,0 100%);
+  text-align:left;padding:.56cqw 3.65cqw;text-transform:uppercase
+}
+#game-loading{z-index:9999;background:radial-gradient(ellipse at center,#1547ad,#06153d 69%);align-items:center;justify-content:center;flex-direction:column;gap:2.6vh;font:400 clamp(19px,4.3vmin,56px)/1 scfbar,sans-serif;text-transform:uppercase}
+#game-loading img{width:min(75vw,90vh,840px);margin-block:-4vmin}
+#game-loading .checker{width:18vmin;height:2vmin;background-size:2vmin 2vmin}
+#game-loading button{min-height:50px;padding:12px 32px;font-size:24px}
+#title-screen.fever{background:linear-gradient(#020d2912,#03103461 54%,#041336cb)}
+.fever .landing{background:transparent;box-shadow:none}
+.fever .title-art{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:42cqw;
+  background:radial-gradient(ellipse at center,#06163688,transparent 74%);border-bottom:.5cqw solid var(--gold);
+  box-shadow:0 .35cqw #f2261b;position:relative;z-index:1
+}
+.fever .title-art h1{width:63cqw;margin-bottom:-5.5cqw;filter:drop-shadow(.35cqw .65cqw .32cqw #021033ad)}
+.fever .facts{display:flex;align-items:center;gap:2cqw;justify-content:center;margin-bottom:1.45cqw;font-size:2cqw}
+.fever .facts strong{background:#021238e8;clip-path:polygon(2% 0,100% 0,98% 100%,0 100%);padding:1cqw 5cqw}
+.fever .launch{padding:2.35cqw 6.4cqw 2.85cqw;gap:2cqw}
+.fever .launch .actions:first-child button{flex:1;min-height:7.7cqw;font-size:3.62cqw}
+.fever #btn-season{flex-direction:column;gap:.35cqw}
+.fever #season-subtitle{color:var(--ice);font:400 1.65cqw/1 var(--normal);letter-spacing:.02em}
+.fever .launch .utility{width:80%}
+body[data-single] .launch .actions:first-child{width:70%;align-self:center}
+/* Selection, map and Season */
+#courses{display:grid;gap:1cqw}
+.fever #practice-tracks{gap:1.55cqw;padding-top:2.15cqw}
+.fever .course{
+  --shape:polygon(1.1cqw 0,100% 0,calc(100% - 1.1cqw) 100%,0 100%);
+  --chrome:linear-gradient(103deg,var(--stripe) 0 2%,#98bcf4 2%);
+  --bezel:1.6px;width:100%;min-height:6.4cqw;padding:.4cqw 2.4cqw .4cqw 3.1cqw;display:grid;
+  grid-template-columns:1fr auto auto;text-align:left;filter:none;gap:1.45cqw;
+}
+.fever .course:after{
+  background:linear-gradient(103deg,transparent 0 1.21cqw,var(--stripe) 1.21cqw 1.8cqw,transparent 1.8cqw),
+  linear-gradient(90deg,#041941,#06173c 40%,#001534ce 56%,#03123a33 65%,#03123a01 76%,#061539cd),
+  var(--art) right center / 64% auto no-repeat,#092052;box-shadow:none
+}
+.fever .course>span{display:grid;gap:.22cqw;justify-content:start}
+.fever .course strong{font:400 3.12cqw/1 var(--strong);text-shadow:0 2px 2px #041430}
+.fever .course small{font:400 1.87cqw/1.07 var(--normal);color:#e5efff;text-transform:none;text-shadow:0 1px 2px #020a25}
+.fever .course .tag{min-width:10.7cqw}
+.fever .course i{font:900 2.1cqw sans-serif}
+.fever .course:is(:focus,:hover){outline:2px solid #91edff;outline-offset:1px}
+.fever .course:is(:focus,:hover) small{color:var(--gold)}
+.fever #practice-back{min-height:5.8cqw}
+.fever .progress-row{display:flex;gap:2cqw;align-items:stretch}
+.fever .progress-row>*{flex:1}
+.fever .secondary{display:flex;flex-direction:column;gap:1.8cqw;justify-content:center}
+.fever .secondary button{min-height:6.1cqw}
+.fever .secondary .danger{min-height:5.2cqw}
+.fever .info-box{display:flex;flex-direction:column;background:linear-gradient(#12336b,#041535);box-shadow:inset 0 0 0 1.5px #729bcf;min-width:0}
+.fever .info-box .band{margin-inline:-.6cqw}
+.fever .stats{display:flex;align-items:stretch;min-height:9.8cqw;padding-block:1.2cqw;flex:1}
+.fever .stats>div{display:flex;flex-direction:column;flex:1;min-width:0;justify-content:space-evenly;gap:.65cqw}
+.fever .stats>div+div{border-left:1px solid #91c1ff63}
+.fever .stats span:first-child{font:400 1.7cqw/1.1 var(--normal);letter-spacing:.05em;color:var(--ice);text-transform:uppercase}
+.fever .stats span:last-child{font:400 3.85cqw/1 var(--wide);text-transform:uppercase}
+.fever .stats>div:first-child span:last-child{color:var(--gold)}
+.fever .complete #season-restart{--chrome:linear-gradient(#ffe4d7,#d07770,#ffa089);font-size:3cqw}
+.fever #season-confirm,.fever #history-empty{padding:4cqw 5cqw;gap:2.15cqw}
+.fever #history-empty:not([hidden]){display:grid;justify-items:center;margin-block:auto}
+.fever #history-empty .checker{font-size:4.3cqw}
+.fever #season-confirm h3,.fever #history-empty h3{font:400 4.6cqw/1 var(--strong);text-transform:uppercase}
+.fever #season-confirm p,.fever #history-empty p{color:var(--ice);font-size:2.37cqw}
+.fever #season-confirm .actions{margin-top:2.5cqw}
+.fever #season-confirm button{font-size:3.1cqw}
+.fever [data-view=guide] .banner{display:flex;align-items:center;min-height:10cqw}
+.fever [data-view=guide] .ribbon{width:41cqw}
+.fever [data-view=guide] .event{margin-left:.6cqw;padding:0}
+.fever [data-view=guide] .flame{font-size:3.48cqw;margin-bottom:.55cqw}
+.fever [data-view=guide] .signature{width:14.5cqw;right:1.65cqw}
+.fever #course-guide{padding:1.64cqw 2.5cqw 1.86cqw;gap:.84cqw}
+.fever .guide-body{display:grid;grid-template-columns:51cqw 1fr;gap:1.4cqw;align-items:center}
+.fever .map{position:relative;isolation:isolate}
+#guide-map{display:block;width:100%;aspect-ratio:574 / 435;cursor:pointer;height:auto}
+#guide-pins button{position:absolute;transform:translate(-50%,-50%);background:none;width:max(36px,4cqw);aspect-ratio:1;min-height:0;padding:0}
+#guide-pins button:before,#guide-pins button:after,.fever #guide-list button:before,.fever #guide-list button:after{display:none}
+#guide-list{display:grid;gap:.36cqw}
+.fever #guide-list button{
+  width:100%;display:grid;grid-template-columns:4.5cqw 1fr;min-height:4.5cqw;gap:.9cqw;filter:none;padding:0;
+  text-align:left;background:#0b2959;color:var(--ice);border:1px solid #28518d;
+}
+#guide-list b{background:#164486;font:400 2.54cqw/1 var(--wide);color:#fff;height:100%;display:grid;place-items:center}
+#guide-list span{display:block;min-width:0}
+#guide-list strong{font:400 2.05cqw/1 var(--thin);display:block}
+#guide-list small{font:400 1.63cqw/1.13 var(--normal);display:block;text-transform:none;color:#fff}
+.fever #guide-list button[aria-pressed=true]{background:linear-gradient(#275596,#10336d);border-color:var(--gold);color:var(--gold)}
+#guide-list button[aria-pressed=true] b{color:#06163d;background:linear-gradient(#fffab0,#ffcc10)}
+.fever #guide-detail{color:#d2e7ff;font:400 1.68cqw/1.18 var(--normal);min-height:4cqw;text-wrap:balance;display:grid;place-items:center;padding-inline:2cqw}
+/* Tables and finish */
+.fever .score-table{border:1px solid #6190d2;background:#031332de;flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.fever .result-row{display:grid;grid-template-columns:13% 1fr 30%;align-items:center;gap:.65cqw;padding-inline:1.3cqw;text-align:left;font:400 2.22cqw/1 var(--thin);min-height:2.63cqw}
+.fever .result-row span:first-child{text-align:center}
+.fever .result-row span:last-child{text-align:right;font:400 1.85cqw/1 var(--normal);font-variant-numeric:tabular-nums}
+.fever .positions-only .result-row{grid-template-columns:13% 1fr}
+.fever .positions-only span:last-child{display:none}
+.fever .result-row:nth-child(odd){background:#93bbff12}
+.fever .column-titles,.fever .column-titles span:last-child{font:400 1.55cqw/1 var(--normal);text-transform:uppercase}
+.fever .column-titles:nth-child(1){background:#16458e;color:var(--ice);min-height:2.94cqw}
+.fever .result-row.season-you{color:var(--navy);background:linear-gradient(#fff593,#ffdf14,#ffb712)}
+#race-results-rows,#history-rows{display:grid;flex:1;grid-template-rows:repeat(8,1fr)}
+.fever .pager{align-items:center;gap:2cqw;justify-content:center;font-size:1.95cqw}
+.fever .pager strong{align-self:center}
+.fever .pager button{--cut:.6cqw;--bezel:.35cqw;min-width:9cqw;min-height:4.3cqw;font-size:2.1cqw}
+.fever #season-history,.fever .result-body{height:48cqw;gap:1.55cqw}
+.fever #rounds button,.fever #race-result-tabs button{min-height:5cqw;font-size:2.45cqw;--cut:.73cqw}
+.fever #season-history footer{justify-content:space-between}
+.fever #season-history footer button#season-history-back{flex:0 0 39%}
+.fever #season-history:not(:has(#history-empty[hidden])) #rounds{display:none}
+.fever .result-columns{display:grid;grid-template-columns:41% 1fr;gap:2.35cqw;min-height:0;flex:1}
+.fever .summary,.fever .race-data,.fever #race-results-panel{display:flex;flex-direction:column;gap:1.05cqw;min-height:0}
+.fever .summary{gap:1.4cqw}
+.fever .summary .place{background:linear-gradient(#020c270c,#041744f5),var(--course,none) center/cover;border:2px solid #80bcf5;
+ padding:1.3cqw 1.4cqw;display:flex;flex-direction:column;align-items:start;gap:1cqw;text-align:left;flex:1;justify-content:space-between}
+.fever .summary .flame{font-size:5.05cqw;line-height:1.05}
+.fever .summary .stats{min-height:8.7cqw}
+.fever .summary .stats span:last-child{font-size:3.38cqw}
+.fever .summary #season-summary span:last-child{font-size:3.05cqw}
+.fever #next-round{font-size:1.55cqw;color:var(--ice)}
+.fever #race-results-panel{flex:1;gap:.72cqw}
+.fever .result-body{gap:1.34cqw;padding-top:1.85cqw;padding-bottom:2.35cqw}
+.fever .result-body .actions button{min-height:6.68cqw}
+.fever .result-body .actions .primary{font-size:3.07cqw}
+.fever .result-body .actions #race-order{flex-grow:1.25}
+.fever .season-results .finish-stats,.fever:not(:has(.solo-results)) .finish-stats .stat-row:first-child,
+.fever:not(:has(.solo-results)) .finish-stats .stat-row:nth-child(4),.fever .solo-results .finish-stats .stat-row:nth-child(3):has(span:empty){display:none}
+.fever #lap-results{list-style:none;display:grid;grid-template-rows:repeat(var(--rows,4),1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:.6cqw;flex:1}
+.fever #lap-results li{display:flex;align-items:center;justify-content:space-between;padding:.25cqw 1.2cqw;font:400 2.42cqw/1 var(--wide);background:#103879}
+.fever #lap-results li b{font:400 2.1cqw/1 var(--thin);color:var(--ice)}
+.fever #lap-results li b:before{content:'LAP '}
+.fever #lap-results .fastest{color:var(--navy);background:var(--gold)}
+.fever #lap-results .fastest b{color:inherit}
+.fever #lap-results .fastest b:after{content:' ★';font-family:Arial,sans-serif}
+.fever #no-laps{color:var(--ice);font-size:2.7cqw}
+.fever #race-results-panel:not(.hidden)~#no-laps{display:none}
+.fever .solo-results .place{background:linear-gradient(#00163326,#041744ec),var(--course,url('../tracks/parkway.webp')) center/cover;justify-content:center;gap:2cqw}
+.fever .solo-results .stats{gap:.12cqw}
+body[data-single] .fever .solo-results .stats{flex-wrap:wrap;align-content:space-evenly;gap:1cqw}
+body[data-single] .fever .solo-results .stat-row{min-width:45%}
+body[data-single] .fever .solo-results .stat-row:nth-child(odd){border:0}
+.fever .solo-results .stats span:first-child{font-size:1.54cqw}
+.fever #lap-results:has(>li:nth-child(2):last-child){
+  grid-template-rows:1fr 1fr;grid-auto-flow:row;gap:1.4cqw
+}
+.fever #lap-results:has(>li:nth-child(2):last-child) li{font-size:4.55cqw;padding:0 4cqw}
+.fever #lap-results:has(>li:nth-child(2):last-child) b{font-size:3.36cqw}
+.fever .solo-results .stats span:last-child{font-size:2.66cqw;white-space:nowrap}
+/* Pause, device help and setup */
+.fever #pause-actions{display:flex;padding:3.25cqw 4cqw 4.4cqw;gap:3.25cqw}
+.fever #pause-actions .utility{width:62%}
+.fever #help,.fever #pause-actions{min-height:28cqw;justify-content:center}
+.fever #help,#race-settings .controls{min-height:50.9cqw;gap:1.85cqw}
+.fever nav.actions button{font-size:2.8cqw;min-height:5.7cqw}
+.fever .pit-page,#race-settings section{background:linear-gradient(#092657e8,#031434da);border:1px solid #7497cf;flex:1;padding:0 2cqw;display:grid;align-content:stretch}
+.fever .bindings{display:grid;grid-template-columns:1fr 1fr;gap:0 3cqw;align-content:center}
+.fever .bindings div{border-bottom:1px solid #95c9ff55;display:flex;justify-content:space-between;align-items:center;min-height:4.2cqw;gap:.6cqw}
+.fever .bindings dt{font:400 2.22cqw/1 var(--thin);text-transform:uppercase;text-align:left}
+.fever .bindings dd{display:flex;gap:.6cqw}
+.fever .bindings dd,.fever .bindings kbd{font:400 1.76cqw/1 var(--normal);color:var(--gold);text-transform:none}
+.fever .pit-page[data-layout=pad]{grid-template-columns:1fr 1fr;gap:3cqw;align-items:center}
+.fever .controller-art{width:100%;height:auto}
+.fever .pit-page[data-layout=pad] .bindings{grid-template-columns:1fr}
+.fever .liner{align-self:center;text-align:left;font-size:1.85cqw;line-height:1.23}
+.fever .liner .signature{width:38%;float:left;margin-right:5%;margin-top:1cqw}
+.fever .liner h3{font:400 3.85cqw/1 var(--strong);text-transform:uppercase}
+.fever .liner small{display:block;font-size:1.7cqw;letter-spacing:.075em;color:var(--ice);text-transform:uppercase;margin-bottom:.55cqw}
+.fever .liner small:last-of-type{margin-top:1.9cqw}
+.fever .liner a{color:var(--gold);text-underline-offset:.22em;display:inline-block;margin:.6cqw 0}
+.fever .liner p{color:#e5f2ff}
+#race-settings section{grid-auto-rows:1fr}
+.fever .tune-row{display:grid;align-items:center;grid-template-columns:28% 1fr;border-bottom:1px solid #76a6f160;padding:.62cqw 0 .94cqw;min-height:5.85cqw}
+.fever .tune-row:last-child{border-bottom:0}
+.fever .tune-label{font:400 2.75cqw/1 var(--thin);text-transform:uppercase;text-align:left}
+.fever .tune-options,.fever .tune-range{gap:1cqw;min-width:0}
+.fever .tune-options button{--cut:.65cqw;--bezel:.34cqw;min-height:4.1cqw;font-size:2.21cqw;padding:.45cqw .88cqw}
+.fever .tune-options button:first-child:nth-last-child(2){margin-left:23cqw}
+.fever .tune-range{align-items:center}
+.fever .tune-range output{min-width:9.5cqw;text-align:right;color:var(--gold);font:400 2.75cqw/1 var(--wide)}
+.fever .tune-range input{appearance:none;flex:1;min-width:0;width:0;cursor:pointer;touch-action:pan-y;height:3.9cqw;
+ background:linear-gradient(90deg,var(--gold) var(--amount),#385685 var(--amount)) left center/100% .95cqw no-repeat}
+.fever .tune-range input::-webkit-slider-thumb{appearance:none;width:1.96cqw;height:3.12cqw;border:2px solid #010b24;background:var(--chrome);transform:skewX(-10deg)}
+.fever .tune-range input::-moz-range-thumb{width:1.96cqw;height:3.12cqw;border:2px solid #010b24;background:var(--chrome);transform:skewX(-10deg)}
+#race-settings footer{position:relative;display:flex;justify-content:center}
+#race-settings #audio-state{position:absolute;left:0;top:30%;color:#ffae90;text-transform:uppercase;font-size:1.9cqw}
+#race-settings:has(.context:not(:empty)) .controls{min-height:47.6cqw;padding-block:1.85cqw 2.4cqw;gap:1.4cqw}
+#race-settings.deferred .tune-row{padding-block:.32cqw;min-height:5.42cqw}
+.deferred [data-option]:is([data-option=difficulty],[data-option=realism],[data-option=draft],[data-option=slingshot],[data-option=transmission]) .tune-label:after{
+  content:'Next start';color:var(--gold);font:400 1.35cqw/1 var(--normal);display:block;margin-top:.27cqw
+}
+@media(max-aspect-ratio: 11/10){
+ .fever .menu{width:100%;box-shadow:none}
+ .fever .banner{min-height:17cqw}
+ .fever .ribbon{width:73cqw}
+ .fever .hero .ribbon{width:73cqw}
+ .fever .hero .event{padding-top:10cqw;padding-bottom:4cqw}
+ .fever .hero .flame{font-size:7.7cqw;margin:3cqw 0}
+ .fever .banner .signature{width:21cqw;right:1.4cqw}
+ .fever .controls{gap:3.3cqw;padding:4cqw 4cqw 5cqw}
+ .fever .title-art{height:64cqw}
+ .fever .title-art h1{width:96cqw;margin-bottom:-7.4cqw}
+ .fever .facts{font-size:3cqw;padding-bottom:2cqw}
+ .fever .launch{gap:4cqw;padding-block:5cqw 6cqw}
+ .fever .actions,.fever .tune-options{gap:2.25cqw}
+ .fever .launch .utility,.fever #pause-actions .utility,.fever .utility{width:96%}
+ .fever button,.fever .utility button,.fever .secondary button,.fever .secondary button.danger,
+ .fever nav.actions button,.fever .pager button,.fever #rounds button,.fever #race-result-tabs button,
+ .fever .result-body .actions button,.fever #practice-back,.fever #season-confirm button,.fever .tune-options button{min-height:max(44px,9cqw);font-size:4.3cqw}
+ .fever button.primary,.fever #season-home #season-continue,.fever .result-body .actions .primary,.fever .launch .actions:first-child button{min-height:max(52px,12.5cqw);font-size:5.45cqw}
+ .fever .primary span{gap:.23em}
+ .fever .primary span:before,.fever .primary span:after{display:none}
+ .fever #season-subtitle{font-size:2.45cqw}
+ .fever :is(#close-help,#practice-back,#setup-done){width:64%}
+ .fever :is(.context,.place p,#next-round){font-size:3.05cqw}
+ .fever .event{padding-bottom:2.4cqw}
+ .fever .tag{font-size:3.85cqw;padding:1cqw 2.6cqw}
+ .fever .band{font-size:4.8cqw;padding:1cqw 4cqw}
+ .fever :is(.progress-row,.result-columns){display:flex;flex-direction:column;gap:3cqw}
+ .fever .stats,.fever .summary .stats{min-height:15cqw}
+ .fever .stats span:first-child{font-size:3.05cqw}
+ .fever .stats span:last-child,.fever .summary .stats span:last-child,.fever .summary #season-summary span:last-child{font-size:5.6cqw}
+ .fever :is(#season-home,#pause-actions)>.actions:first-child{display:grid;grid-template-columns:1fr 1fr}
+ .fever :is(#season-home,#pause-actions) .primary{grid-column:1/-1}
+ .fever #season-home.complete #season-main{grid-column:1/-1}
+ .fever #season-confirm p,.fever #history-empty p{font-size:4cqw}
+ #courses{gap:2cqw}
+ .fever .course{min-height:17.8cqw;padding:1.5cqw 2.7cqw 1.5cqw 4.2cqw}
+ .fever .course strong{font-size:5.56cqw}
+ .fever .course small{font-size:clamp(13px,3.48cqw,24px);line-height:1.13}
+ .fever .course .tag{min-width:15.5cqw;font-size:3.34cqw}
+ .fever .course:after{background-size:auto,auto,cover;background-image:linear-gradient(105deg,var(--stripe) 1.8%,transparent 1.9%),linear-gradient(90deg,#021638f7,#06173cca 61%,transparent),var(--art)}
+ .fever #practice-tracks{padding:4cqw;gap:3cqw}
+ .fever [data-view=guide] .banner{display:block}
+ .fever [data-view=guide] .ribbon{width:62cqw}
+ .fever [data-view=guide] .event{margin-left:4cqw}
+ .fever [data-view=guide] .flame{font-size:6cqw}
+ .fever #course-guide{gap:2.5cqw}
+ .fever .guide-body{grid-template-columns:1fr;gap:2cqw}
+ .fever .map{width:min(100%,70vh);margin:auto}
+ #guide-list{grid-template-columns:1fr 1fr;gap:1.4cqw}
+ .fever #guide-list button{grid-template-columns:6cqw 1fr;min-height:clamp(54px,14cqw,95px)}
+ #guide-list strong{font-size:3.8cqw}
+ #guide-list b{font-size:4.35cqw}
+ #guide-list small,.fever #guide-detail{font-size:clamp(13px,3.37cqw,22px)}
+ .fever #course-guide .actions{position:sticky;bottom:0;z-index:2;background:#03112d;padding:1cqw 0}
+ .fever #season-history,.fever .result-body{height:auto;gap:2.3cqw}
+ .fever #rounds{display:grid;grid-template-columns:repeat(3,1fr)}
+ .fever .score-table,.fever .result-columns,.fever #race-results-panel,.fever .summary,.fever .race-data{min-height:auto;flex:auto}
+ .fever .solo-results .stats span:first-child{font-size:3cqw}
+ .fever .solo-results .stats span:last-child{font-size:4.55cqw}
+ .fever #lap-results:has(>li:nth-child(2):last-child) li{min-height:13cqw;font-size:6.5cqw}
+ .fever #lap-results:has(>li:nth-child(2):last-child) b{font-size:5cqw}
+ .fever .result-row{min-height:max(24px,5cqw);font-size:4.1cqw}
+ .fever .result-row span:last-child,.fever .column-titles{font-size:3.4cqw}
+ .fever .pager{font-size:3.4cqw}
+ .fever .pager button{min-width:15cqw}
+ .fever .summary .place{min-height:23cqw;padding:2cqw}
+ .fever .summary .flame{font-size:7.5cqw}
+ .fever #lap-results li,.fever #lap-results li b{min-height:6cqw;font-size:4.25cqw}
+ .fever .race-data,.fever .summary{gap:2cqw}
+ .fever .race-data .pager{margin-top:1.3cqw}
+ .fever .result-body footer{padding-block:1cqw}
+ .fever .result-body .actions .primary{font-size:4.7cqw}
+ .fever #next-round{font-size:3.05cqw}
+ .fever .tune-row{grid-template-columns:1fr;gap:1.4cqw;min-height:16cqw;padding:2cqw 0}
+ .fever .tune-label,.fever .tune-range output{font-size:4.6cqw}
+ .fever .tune-range output{min-width:16cqw}
+ .fever .tune-range input{height:8cqw;background-size:100% 2cqw}
+ .fever .tune-range input::-webkit-slider-thumb{height:7cqw;width:5cqw}
+ .fever .tune-options button{font-size:3.75cqw}
+ .fever .result-body .actions #btn-restart{padding-inline:1cqw}
+ .fever .tune-options button:first-child:nth-last-child(2){margin-left:0}
+ .fever [data-option=mode] .tune-options{display:grid;grid-template-columns:1fr 1fr}
+ #race-settings .controls,.fever #help{gap:3.5cqw;min-height:90cqw}
+ #race-settings #audio-state{font-size:2.5cqw;max-width:17cqw}
+ #race-settings.deferred .tune-label::after{font-size:2.65cqw;margin-left:3cqw;display:inline}
+ .fever .pit-page[data-layout=pad],.fever .bindings{grid-template-columns:1fr}
+ .fever .controller-art{width:65cqw;justify-self:center}
+ .fever .bindings div{min-height:6.4cqw}
+ .fever .bindings dt{font-size:3.9cqw}
+ .fever .bindings dd,.fever .bindings kbd,.fever .liner{font-size:3.45cqw}
+ .fever .liner small,.fever .liner h3{font-size:4.5cqw}
+ .fever .liner .signature{float:none;width:50%;margin:auto}
+ .fever #help nav{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(min-aspect-ratio:11/10) and (max-height:530px){
+ .fever .menu{width:min(100%,159dvh)}
+ .fever .controls{gap:1.4cqw;padding:1.6cqw 3.5cqw 2.2cqw}
+ .fever .hero{min-height:29cqw}
+ .fever .hero .ribbon{width:64cqw}
+ .fever .hero .event{margin-top:0;padding-bottom:1.25cqw}
+ .fever .title-art{height:37cqw}
+ .fever .title-art h1{width:55cqw}
+ .fever .banner:not(.hero) .ribbon{width:45cqw}
+ .fever .banner:not(.hero){min-height:10.9cqw}
+ .fever .banner:not(.hero) .signature{width:15cqw}
+ .fever #season-history,.fever .result-body{height:45.75cqw;padding:1.35cqw 3.5cqw 2.15cqw;gap:1cqw}
+ .fever .result-body .actions button{min-height:6.3cqw}
+ .fever .result-columns{gap:1.8cqw}
+ .fever .summary{gap:.9cqw}
+ .fever .solo-results .place{gap:.88cqw}
+ .fever .summary .stats{min-height:7.8cqw;padding-block:.92cqw}
+ .fever .launch{gap:1.9cqw;padding-block:2cqw 2.7cqw}
+ .fever .menu[data-view=guide]{width:min(100%,149dvh)}
+ .fever #course-guide{padding:1cqw 2.45cqw 1.68cqw;gap:.72cqw}
+ .fever .guide-body{grid-template-columns:47cqw 1fr}
+ .fever [data-view=guide] .banner:not(.hero) .ribbon{width:39.5cqw}
+ .fever #guide-detail{min-height:3.9cqw}
+ .fever #practice-tracks{padding:1.7cqw 3.6cqw;gap:1.25cqw}
+ #courses{gap:.8cqw}
+ .fever #practice-back{min-height:5.4cqw}
+ .fever .course{min-height:6.15cqw}
+ .fever #help,#race-settings .controls{min-height:46cqw}
+ #race-settings.deferred .controls{padding-block:1.4cqw 1.9cqw;gap:1cqw;min-height:44cqw}
+ .fever #pause-actions{min-height:25cqw}
+}

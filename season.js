@@ -1,8 +1,8 @@
 import {tour} from "./tour.js?v=4";
 import {RaceResults} from "./race-results.js?v=2";
 // Season state and controller, kept separate from the upstream game bundle.
-export const PLAYER=39, ROUNDS=5, STORAGE="rollingstart.season.v1";
-const schedule=["parkway","iron","golden","parkway","parkway"];
+const schedule=["parkway","iron","golden","silver","black"];
+export const PLAYER=39, ROUNDS=schedule.length, STORAGE="rollingstart.season.v1";
 const seasonTrackCount=new Set(schedule).size;
 const courses={parkway:{name:"360 Parkway",laps:8},iron:{name:"Ironworks Speedway",laps:12},...tour};
 function nextTrack(s){
@@ -68,7 +68,7 @@ export function benchmarkRivals(pack,track,transmission,round){
     return best;
   });
 }
-// Apply the qualifying order to the exact original rolling-start slots.
+// Apply the qualifying order to the original starting slots.
 export function placeGrid(game,order){
   const entries=[...game.aiPack.cars.map(car=>({id:car.id,car})),{id:PLAYER,car:game.player}];
   const slots=entries.map(({car})=>({distance:car.totalDistance,lateral:car.lateral})).sort((a,b)=>b.distance-a.distance);
@@ -83,7 +83,7 @@ export function placeGrid(game,order){
 }
 
 export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,formatSpeed=mph=>Math.round(mph)+" MPH",selectTrack=()=>{},storage=localStorage,doc=document}){
-  let saved=readSeason(storage),active=false,stage=null,laps=[],scored=false,menu=null,confirmRestart=false,focusIndex=0;
+  let saved=readSeason(storage),active=false,stage=null,laps=[],scored=false,menu=null,currentCourse="parkway";
   let practiceVenue="parkway",quickVenue="parkway";
   const practiceLaps=()=>courses[practiceVenue].laps;
   function venue(id,kind){
@@ -95,19 +95,37 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     doc.body.classList.toggle("iron-practice",iron&&kind==="track");
     doc.body.classList.toggle("long-race",course.laps===12&&kind!=="qualify");
     game.timing.ironRace=iron&&kind==="race";
-    $("finish-venue").textContent=course.name.toUpperCase();
-    $("game-canvas").setAttribute?.("aria-label",course.name+" "+kind);
+    currentCourse=id;
+    $("game-canvas").setAttribute?.("aria-label",course.name+" "+({track:"track practice",qualify:"qualifying",drift:"drift practice",race:"race"}[kind]));
   }
   const origStart=game.startRace.bind(game),origFinish=game.finishRace.bind(game),origTitle=game.returnToTitle.bind(game);
   const tracker=game.raceResults=new RaceResults(game);
   const $=id=>doc.getElementById(id),visible=(id,on)=>$(id).classList.toggle("hidden",!on);
-  const name=id=>id===PLAYER?"#41 REDLINE (YOU)":"#"+rivals[id].number+" "+rivals[id].sponsor;
+
+  const ui=game.menus;
+  ui.courses(courses);
+  const name=id=>id===PLAYER?"#41 REDLINE · YOU":"#"+rivals[id].number+" "+rivals[id].sponsor;
   const persist=()=>{try{storage.setItem(STORAGE,JSON.stringify(saved))}catch{}};
+  const completed=()=>saved?.results.length||0;
+  const gridPos=()=>saved.grid.indexOf(PLAYER)+1;
+  const rankLabel=position=>ordinal(position).replace(/\s+place$/i,"");
+  const grid=()=>saved?.stage==="race";
+  const done=()=>saved?.stage==="complete";
   const titleLabel=()=>{
-    $("season-label").textContent="Season";
-    $("season-subtitle").textContent=saved?saved.stage==="complete"?"Season complete":"Race "+(saved.results.length+1)+"/5 · "+(saved.stage==="race"?"Grid set":"Qualifying"):"5 races · 2-lap qualifying";
+    $("season-label").textContent=done()?"Season Results":"Season";
+    $("season-subtitle").textContent=done()?"5 / 5 complete":saved?
+      "Round "+(completed()+1)+" / 5 · "+(grid()?"Starting "+rankLabel(gridPos()):courses[nextTrack(saved)].name):"";
   };
-  const nextLabel=()=>!saved?"Start qualifying":saved.stage==="complete"?"Season complete":saved.stage==="race"?"Start race":"Start qualifying";
+  const nextLabel=()=>done()?"View Standings":grid()?"Start Race":"Start Qualifying";
+  function score(){
+    const rows=standings(saved),rank=rows.findIndex(r=>r.id===PLAYER);
+    return {rank:rank+1,...rows[rank]}
+  }
+  function session(){
+    const isSeason=stage==="qualify"||stage==="race";
+    return {key:currentCourse,name:courses[currentCourse].name,mode:stage==="track"?"Practice":stage==="qualify"?"Qualifying":"Race",
+      round:isSeason?completed()+1:0};
+  }
   function settings(){
     if(game.setup){
       game.setup.apply();
@@ -122,12 +140,16 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     game.season.qualifying=on;game.aiPack.group.visible=!on;
     doc.body.classList.toggle("qualifying",on);$("hud-time-label").textContent="ELAPSED";
   }
+
   function restoreNormal(){
     tracker.clear();setQualifying(false);game.player.totalLaps=8;
-    visible("season-summary",false);visible("race-results-panel",false);visible("btn-finish-practice",true);
-    $("btn-restart").querySelector("span").textContent="Race again";
-    $("btn-finish-title").querySelector("span").textContent="Title screen";
-    $("finish-screen").classList.remove("season-results","full-results","personal-results");
+    visible("season-summary",false);visible("race-results-panel",false);visible("race-result-tabs",false);
+    visible("laps-band",true);visible("lap-results",true);visible("change-track",true);
+    $("btn-restart").querySelector("span").textContent="Race Again";
+    $("btn-finish-title").querySelector("span").textContent="Main Menu";
+    $("finish-panel").classList.remove("solo-results","season-results","finale");
+    $("next-round").textContent="";$("result-caption").textContent="";
+    $("stats-heading").textContent="Race stats";
     game.timing.record.classList.remove("hidden");
   }
   function pageTable(prefix,rows,value){
@@ -143,66 +165,110 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
         holder.append(line);
       });
       $(prefix+"-page").textContent=(page+1)+" / "+count;
-      $(prefix+"-prev").disabled=page===0;$(prefix+"-next").disabled=page===count-1;
+      $(prefix+"-prev").disabled=page===0;
+      $(prefix+"-next").disabled=page===count-1;
     }
-    $(prefix+"-prev").onclick=()=>{if(page>0){page--;render();}};
-    $(prefix+"-next").onclick=()=>{if(page<count-1){page++;render();}};
+    $(prefix+"-prev").onclick=()=>{if(page>0){page--;render()}};
+    $(prefix+"-next").onclick=()=>{if(page<count-1){page++;render()}};
     render();
   }
   function showRaceRows(rows){
-    $("finish-screen").classList.add("full-results");visible("race-results-panel",true);
-    $("race-results-heading").textContent="FINAL CLASSIFICATION";
-    $("race-lap-toggle").textContent="My laps";
-    let personal=false;
-    $("race-lap-toggle").onclick=()=>{personal=!personal;$("finish-screen").classList.toggle("personal-results",personal);$("race-lap-toggle").textContent=personal?"Race results":"My laps";$("race-results-heading").textContent=personal?"MY LAP TIMES":"FINAL CLASSIFICATION";};
+    visible("race-result-tabs",true);visible("laps-band",false);
+    function switchResults(personal){
+      visible("race-results-panel",!personal);visible("lap-results",personal);
+      $("race-order").setAttribute("aria-pressed",String(!personal));
+      $("race-lap-toggle").setAttribute("aria-pressed",String(personal));
+    }
+    $("race-order").onclick=()=>switchResults(false);
+    $("race-lap-toggle").onclick=()=>switchResults(true);
+    switchResults(false);
     pageTable("race-results",rows,r=>r.time===null?"DNF":format(r.time));
   }
-  const courseIds=Object.keys(courses);
-  const trackButtons=()=>[...courseIds.map(id=>"practice-"+id),"practice-back"];
+  let selectedRound=-1;
+  function showHistory(which=-1){
+    selectedRound=which;
+    const count=completed(),race=saved?.results[which];
+    $("rounds").replaceChildren();
+    $("history-empty").hidden=!!count;
+    $("history-start").hidden=!!count;
+    $("history-start").querySelector("span").textContent=nextLabel();
+    $("history-table").hidden=!count;
+    $("history-page").parentElement.hidden=!count;
+    if(!count){
+      ui.banner("mode-heading","Standings",{context:"Championship   /   0 of 5 races"});
+      ui.focus("history-start");return
+    }
+    for(let j=-1;j<count;j++){
+      const b=doc.createElement("button");b.textContent=j===-1?"Standings":"Race "+(j+1);
+      b.setAttribute("aria-pressed",String(j===which));b.id="round-"+(j+1);
+      b.onclick=()=>showHistory(j);$("rounds").append(b)
+    }
+    $("history-table").classList.toggle("positions-only",!!race&&!race.times);
+    if(race){
+      const key=race.track||"parkway",place=race.dnf?"DNF":ordinal(race.order.indexOf(PLAYER)+1);
+      ui.banner("mode-heading","Past Race",{course:key,context:"Race "+(which+1)+" / 5   ·   "+courses[key].name+"   ·   "+place+(!race.times?"   ·   Positions only":"")});
+      $("history-heading").textContent="Finish time";
+      pageTable("history",race.order.map(id=>({id,time:race.times?.[id]})),r=>r.time===undefined?"—":r.time===null?"DNF":format(r.time));
+    }else{
+      const {rank,points}=score();
+      ui.banner("mode-heading","Standings",{context:count+" of 5 races   /   #41 Redline   /   "+rankLabel(rank)+"   /   "+points+" pts"});
+      $("history-heading").textContent="Points";
+      pageTable("history",standings(saved),r=>r.points+" pts");
+    }
+    ui.focus("round-"+(which+1))
+  }
   function showMenu(view="home"){
-    menu=view;active=view!=="quick";confirmRestart=false;focusIndex=0;
-    visible("title-screen",false);visible("season-screen",true);visible("season-home",view==="home");visible("season-history",view==="history");
-    $("season-menu-status").textContent=saved?saved.stage==="complete"?"5 / 5 RACES COMPLETE":"RACE "+(saved.results.length+1)+" / 5 · "+(saved.stage==="race"?"GRID SET":"QUALIFYING"):ROUNDS+" RACES · "+seasonTrackCount+" TRACKS";
+    menu=view;active=view!=="quick";
+    visible("title-screen",false);visible("season-screen",true);
+    for(const [id,kind] of Object.entries({"season-home":"home","season-history":"history","course-guide":"guide","season-confirm":"confirm"}))visible(id,view===kind);
     const picking=view==="tracks"||view==="quick";
     visible("practice-tracks",picking);
-    $("season-screen").classList.toggle("track-picker",picking);
-    $("mode-heading").textContent=view==="quick"?"QUICK RACE":"SEASON MODE";
-    $("venue-label").textContent=view==="quick"?"40 CARS":view==="tracks"?"TRACK PRACTICE":view==="history"||saved?.stage==="complete"?"CHAMPIONSHIP":courses[nextTrack(saved)].name.toUpperCase();
-    $("practice-back").textContent=view==="quick"?"Main menu":"Season menu";
-    $("season-continue").textContent=nextLabel();$("season-continue").disabled=saved?.stage==="complete";
-    $("season-restart").textContent="Restart season";
-    if(view==="history"){
-      const select=$("season-history-select");select.replaceChildren();
-      for(const [value,label] of [["standings","Championship standings"],...(saved?.results||[]).map((_,i)=>[String(i),"Race "+(i+1)+" · "+courses[saved.results[i].track||"parkway"].name])]){
-        const option=doc.createElement("option");option.value=value;option.textContent=label;select.append(option);
-      }
-      select.value="standings";showHistory();
+    $("season-panel").dataset.view=view;
+    if(picking){
+      const quick=view==="quick";
+      ui.banner("mode-heading",quick?"Quick Race":"Track Practice",{context:"Choose a track   /   "+(quick?"40 cars":"Solo timed laps")});
+      $("practice-back").querySelector("span").lastChild.textContent=quick?"Main Menu":"Season Menu";
+      ui.focus("practice-"+(quick?quickVenue:practiceVenue));return
     }
-  }
-  function showHistory(){
-    const which=$("season-history-select").value;
-    if(which==="standings"){
-      const rows=standings(saved||newSeason(getRealism(),game.transmission));
-      $("history-heading").textContent="POINTS";
-      pageTable("history",rows,r=>r.points+" pts");
-    }else{
-      const r=saved.results[Number(which)];
-      $("history-heading").textContent="FINISH TIME";
-      pageTable("history",r.order.map(id=>({id,time:r.times?.[id]})),r=>r.time===undefined?"—":r.time===null?"DNF":format(r.time));
+    if(view==="guide"){
+      ui.overview(practiceVenue,courses[practiceVenue]);ui.focus("guide-go");return
     }
+    if(view==="history"){showHistory();return}
+    const count=completed(),key=done()?schedule[ROUNDS-1]:nextTrack(saved);
+    const race=courses[key],standing=count?score():null;
+    const title=done()?(standing.rank===1?"Season Champion":rankLabel(standing.rank)+" overall"):race.name;
+    const tag=done()?"5 / 5 complete":"Round "+(count+1)+" / 5";
+    if(view==="confirm"){
+      ui.banner("mode-heading",done()?"New Season":"Restart Season",{hero:true,course:key,name:title,tag});
+      $("confirm-label").textContent=done()?"Start a new season?":"Restart this season?";
+      $("loss").textContent=done()?"This replaces the final standings and all five results.":grid()?"This clears the saved grid"+(count?" and all completed races.":"."):"This clears all completed races.";
+      $("season-keep").textContent=done()?"Keep Results":"Keep Season";
+      $("season-clear").textContent=done()?"New Season":"Restart Season";
+      ui.focus("season-keep");return
+    }
+    const context=done()?"#41 Redline   /   Final standings":grid()?"Starting "+rankLabel(gridPos())+" of 40   /   "+race.laps+" laps":"Qualifying   /   2 timed laps";
+    ui.banner("mode-heading","Season",{hero:true,course:key,name:title,tag,context});
+    $("season-menu-status").textContent=saved?tag:ROUNDS+" RACES · "+seasonTrackCount+" TRACKS";
+    $("season-continue").querySelector("span").textContent=nextLabel();
+    $("season-view").hidden=done();
+    $("season-track").hidden=done();
+    $("season-restart").hidden=!(count||grid());
+    $("season-restart").textContent=done()?"New Season":"Restart Season";
+    $("season-home").classList.toggle("complete",!!done());
+    ui.stats("season-totals",standing?[["Rank",rankLabel(standing.rank)],["Points",standing.points],["Wins",standing.wins]]:[["Races",5],["Tracks",5],["Drivers",40]]);
+    ui.focus("season-continue");
   }
-  function closeMenu(){menu=null;visible("season-screen",false);}
-  function mainMenu(){closeMenu();active=false;stage=null;visible("title-screen",true);titleLabel();}
+  function closeMenu(){menu=null;visible("season-screen",false)}
+  function mainMenu(){closeMenu();active=false;stage=null;visible("title-screen",true);titleLabel();ui.focus("btn-start")}
   function launch(kind){
     if(kind==="continue"){
       if(!saved){saved=newSeason(getRealism(),game.transmission);persist();}
       if(saved.stage==="complete")return;
       settings();stage=saved.stage;
-    }else{if(kind!=="track"||practiceVenue==="parkway")settings();stage=kind;}
-    const id=stage==="track"?practiceVenue:stage==="drift"?"parkway":nextTrack(saved);
+    }else{if(kind!=="track")settings();stage=kind;}
+    const id=stage==="track"?practiceVenue:nextTrack(saved);
     venue(id,stage);
     active=true;closeMenu();scored=false;laps=[];restoreNormal();
-    if(stage==="drift"){origStart(true);game.season.onRaceStarted?.(true);return;}
     setQualifying(stage==="qualify"||stage==="track");
     game.player.totalLaps=stage==="qualify"?2:courses[id].laps;
     $("hud-time-label").textContent=stage==="track"?(tour[id]?.short||(practiceVenue==="iron"?"IRONWORKS":"PRACTICE")):(saved.results.length+1)+"/5 · "+(stage==="qualify"?"QUALIFY":"RACE");
@@ -216,64 +282,54 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     game.player.totalLaps=courses[id].laps;
     origStart(false);tracker.start();game.season.onRaceStarted?.(false);
   }
-  function pickTrack(id){
-    if(menu==="quick"){quick(id);return;}
-    practiceVenue=id;launch("track");
+
+  function back(){
+    if(menu==="guide")showMenu("tracks");
+    else if(menu==="tracks"||menu==="history"||menu==="confirm")showMenu();
+    else mainMenu();
   }
-  function back(){if(menu==="tracks"||menu==="history")showMenu();else mainMenu();}
-  function begin(){if(game.phase==="title")showMenu();}
+  function begin(){if(game.phase==="title")showMenu()}
+  function finishHeading(title,round=""){
+    const course=courses[currentCourse];
+    ui.banner("results-heading",title,{course:currentCourse,context:round+course.name+"   /   "+game.player.totalLaps+" laps"});
+  }
   function showSummary(kind){
-    visible("season-summary",true);visible("btn-finish-practice",false);
-    $("finish-screen").classList.add("season-results");
-    $("btn-finish-title").querySelector("span").textContent="Season menu";
-    if(kind==="qualify"){
-      $("season-result-title").textContent="RACE "+(saved.results.length+1)+" / 5 · QUALIFYING COMPLETE";
-      $("season-result-detail").textContent="Grid position "+saved.qualifying.position+" / 40 · Best of 2 laps";
-      $("btn-restart").querySelector("span").textContent="Start race";
-    }else if(kind==="track"){
-      $("season-result-title").textContent="TRACK PRACTICE COMPLETE";
-      $("season-result-detail").textContent=practiceLaps()+" timed laps · Season unaffected";
-      $("btn-restart").querySelector("span").textContent="Practice again";
-    }else{
-      const rows=standings(saved),rank=rows.findIndex(r=>r.id===PLAYER),result=saved.results.at(-1);
-      $("season-result-title").textContent=saved.stage==="complete"?"SEASON COMPLETE":"RACE "+saved.results.length+" / 5";
-      $("season-result-detail").textContent="+"+(result.dnf?0:40-result.order.indexOf(PLAYER))+" pts · Championship "+(rank+1)+"/40 · "+rows[rank].points+" pts";
-      $("btn-restart").querySelector("span").textContent=saved.stage==="complete"?"Season menu":"Next qualifying";
+    visible("change-track",false);
+    $("btn-finish-title").querySelector("span").textContent="Season Menu";
+    const start=$("btn-restart").querySelector("span");
+    if(kind==="qualify"||kind==="track"){
+      const qual=kind==="qualify";
+      $("finish-panel").classList.add("solo-results");
+      finishHeading(qual?"Qualifying":"Track Practice",qual?"Round "+(completed()+1)+" / 5   ·   ":"");
+      start.textContent=qual?"Start Race":"Practice Again";
+      $("result-caption").textContent=qual?"Starting position   /   40 cars":"Solo timed laps";
+      $("stats-heading").textContent=qual?"Best of two":"Practice stats";
+      return;
     }
+    const {rank,points,wins}=score(),last=saved.results.at(-1);
+    const place=last.order.indexOf(PLAYER)+1;
+    $("finish-panel").classList.add("season-results");
+    visible("season-summary",true);
+    $("stats-heading").textContent="Championship";
+    ui.stats("season-summary",[["Rank",rankLabel(rank)],["Points",points],["Wins",wins]]);
+    $("result-caption").textContent=last.dnf?"0 pts":format(game.totalRaceTime)+"   /   +"+(41-place)+" pts";
+    if(done()){
+      $("finish-panel").classList.add("finale");
+      finishHeading(rank===1?"Season Champion":"Season Results","Final race   /   ");
+      $("next-round").textContent=rankLabel(rank)+" overall   /   "+points+" pts";
+    }else{
+      finishHeading("Race Results","Round "+completed()+" / 5   ·   ");
+      $("next-round").textContent="Next   /   "+courses[nextTrack(saved)].name;
+    }
+    start.textContent=done()?"View Standings":"Next Qualifying";
   }
   game.season={
-    qualifying:false,begin,savedGear:()=>saved?.transmission,
-    menuKey(e){
-      if(e.repeat)return !!menu;
-      if(menu){
-        if((menu==="tracks"||menu==="quick")&&["ArrowUp","ArrowDown"].includes(e.code)){
-          e.preventDefault();
-          const buttons=trackButtons().map($);
-          const pos=buttons.indexOf(doc.activeElement);
-          focusIndex=pos<0?0:(pos+(e.code==="ArrowDown"?1:buttons.length-1))%buttons.length;buttons[focusIndex].focus();return true;
-        }
-        if(e.code==="Escape"){e.preventDefault();back();return true;}
-        if(e.code==="Enter"&&!["BUTTON","SELECT"].includes(e.target?.tagName)){e.preventDefault();if(menu==="home")launch("continue");else if(menu==="tracks"||menu==="quick")$("practice-parkway").click();return true;}
-        return true;
-      }
-      if(game.phase==="finished"&&e.target?.tagName==="BUTTON"&&e.code==="Enter")return true;
-      if(game.phase==="finished"&&["ArrowLeft","ArrowRight"].includes(e.code)&&!$("race-results-panel").classList.contains("hidden")){
-        $(e.code==="ArrowLeft"?"race-results-prev":"race-results-next").click();return true;
-      }
-      return false;
+    qualifying:false,begin,savedGear:()=>saved?.transmission,session,back,
+    get view(){return menu},
+    changeRound(step){
+      if(menu==="history"&&completed())showHistory(Math.max(-1,Math.min(completed()-1,selectedRound+step)))
     },
-    menuPad(A){
-      if(menu){
-        if(A.pressed(1)){back();return true;}
-        const buttons=(menu==="home"?["season-continue","season-view","season-track","season-drift","season-settings","season-restart","season-main"]:(menu==="tracks"||menu==="quick")?trackButtons():["history-prev","history-next","season-history-back"]).map($).filter(x=>!x.disabled);
-        if(A.pressed(12)||A.pressed(13)){focusIndex=(focusIndex+(A.pressed(12)?-1:1)+buttons.length)%buttons.length;buttons[focusIndex]?.focus();}
-        if(A.pressed(0))buttons[focusIndex]?.click();
-        if(menu==="history"&&(A.pressed(4)||A.pressed(5))){const select=$("season-history-select");select.selectedIndex=Math.max(0,Math.min(select.options.length-1,select.selectedIndex+(A.pressed(5)?1:-1)));showHistory();}
-        return true;
-      }
-      if(game.phase==="finished"&&!$("race-results-panel").classList.contains("hidden")&&(A.pressed(14)||A.pressed(15))){$(A.pressed(14)?"race-results-prev":"race-results-next").click();return true;}
-      return false;
-    },
+    menuPad:ui.pad,
     green(){
       if(!this.qualifying)return;
       const p=game.player;p.s=p.totalDistance=0;p.lateral=p.lateralVel=0;p.checkpointPassed=false;p.lap=1;p.speed=64;p.syncTransform(game.track);
@@ -292,15 +348,19 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
       game.haptics.stop();game.stopRaceAudio();game.completedRace=false;game.phase="finished";game.hud.setVisible(false);
       game.finishHeader.textContent=stage==="track"?"PRACTICE":"QUALIFYING";
       game.finishPosition.textContent=stage==="track"?practiceLaps()+" LAPS":ordinal(saved.qualifying.position);
-      game.statTotalTime.textContent=format(game.totalRaceTime);game.statBestLap.textContent=format(Math.min(...laps));game.statTopSpeed.textContent=stage==="track"&&(game.track.ironworks||tour[practiceVenue])?formatSpeed(game.player.topSpeedMph):"—";
+      game.statTotalTime.textContent=format(game.totalRaceTime);game.statBestLap.textContent=format(Math.min(...laps));game.statTopSpeed.textContent=stage==="track"?formatSpeed(game.player.topSpeedMph):"";
       showSummary(stage);game.finishScreen.classList.remove("hidden");
     }
   };
   game.startRace=function(practice=false){
-    if(practice){if(active)return launch("drift");stage=null;venue("parkway","drift");restoreNormal();const result=origStart(true);game.season.onRaceStarted?.(true);return result;}
+    if(practice){
+      if(menu||active)return;
+      stage=null;venue("parkway","drift");restoreNormal();
+      const result=origStart(true);game.season.onRaceStarted?.(true);return result;
+    }
     if(active){
-      if(stage==="track"||stage==="drift")return launch(stage);
-      if(saved?.stage==="complete"){game.returnToTitle();return;}
+      if(stage==="track")return launch(stage);
+      if(done()){game.returnToTitle();showMenu("history");return;}
       return launch("continue");
     }
     if(game.phase==="title")return showMenu("quick");
@@ -315,18 +375,29 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     origFinish(dnf);
     if(rows){const place=rows.findIndex(r=>r.id===PLAYER)+1;game.finishPosition.textContent=dnf?"DNF":ordinal(place);showRaceRows(rows);}
     if(active&&stage==="race")showSummary("race");
+    else{
+      finishHeading(dnf?"Did Not Finish":"Race Results");
+      $("result-caption").textContent=dnf?"Did Not Finish":format(game.totalRaceTime)+"   /   40 cars";
+    }
   };
   game.returnToTitle=function(){const wasActive=active;stage=null;scored=false;venue("parkway","race");restoreNormal();origTitle();titleLabel();if(wasActive)showMenu();else mainMenu();};
   $("btn-season").addEventListener("click",begin);
-  $("season-continue").onclick=()=>launch("continue");
-  $("season-restart").onclick=()=>{if(saved&&!confirmRestart){confirmRestart=true;$("season-restart").textContent="Confirm restart · clears results";return;}saved=newSeason(getRealism(),game.transmission);persist();titleLabel();showMenu();};
+  $("season-continue").onclick=()=>done()?showMenu("history"):launch("continue");
+  $("season-restart").onclick=()=>showMenu("confirm");
+  $("season-keep").onclick=()=>showMenu();
+  $("season-clear").onclick=()=>{saved=newSeason(getRealism(),game.transmission);persist();titleLabel();showMenu()};
   $("season-view").onclick=()=>showMenu("history");
+  $("history-start").onclick=()=>launch("continue");
   $("season-track").onclick=()=>showMenu("tracks");
-  for(const id of courseIds)$("practice-"+id).onclick=()=>pickTrack(id);
+  for(const id of schedule)$("practice-"+id).onclick=()=>{
+    if(menu==="quick")quick(id);
+    else{practiceVenue=id;showMenu("guide")}
+  };
+  $("guide-back").onclick=back;
+  $("guide-go").onclick=()=>launch("track");
   $("practice-back").onclick=back;
-  $("season-drift").onclick=()=>launch("drift");
+  $("change-track").onclick=()=>{game.returnToTitle();showMenu("quick")};
   $("season-main").onclick=mainMenu;
-  $("season-history-back").onclick=()=>showMenu();
-  $("season-history-select").onchange=showHistory;
+  $("season-history-back").onclick=back;
   titleLabel();return game.season;
 }

@@ -1,7 +1,7 @@
-import {installSettings} from "./settings.js?v=3";
-import {trackSelector} from "./ironworks.js?v=6";
+import {installSettings} from "./settings.js?v=4";
+import {trackSelector} from "./ironworks.js?v=7";
 import * as Drafting from "./drafting.js?v=2";
-import {installSeason} from "./season.js?v=12";
+import {installSeason} from "./season.js?v=14";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -219,7 +219,7 @@ class Zc{`],
   ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
   ['this.practice?[]:this.aiPack.cars', '(this.practice||this.season?.qualifying)?[]:this.aiPack.cars'],
   ['this.audio.announce("Eight laps! Fire it up!")', '[2,8].includes(this.player.totalLaps)&&this.audio.announce(this.player.totalLaps===2?"Two laps! Fire it up!":"Eight laps! Fire it up!")'],
-  ['const Q=e.code;if(', 'const Q=e.code;if(this.setup?.isOpen||this.season?.menuKey(e))return;if(this.phase==="title"&&Q==="KeyS"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();this.setup?.open();return}if(this.phase!=="title"&&this.setup&&!this.setup.keyboard&&/^(Arrow|Key[ZXAS]|Digit[1-4])/.test(Q))return;if('],
+  ['const Q=e.code;if(', 'const Q=e.code;if(this.setup?.isOpen)return;if(this.phase==="title"&&Q==="KeyS"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();this.setup?.open();return}if(this.phase!=="title"&&this.setup&&!this.setup.keyboard&&/^(Arrow|Key[ZXAS]|Digit[1-4])/.test(Q))return;if('],
   ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
   ['if(this.phase==="title"||this.phase==="finished"){if(this.phase==="title")A.pressed', 'if(this.phase==="title"||this.phase==="finished"){if(this.season?.menuPad(A))return;if(this.phase==="title")A.pressed'],
   ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
@@ -229,7 +229,8 @@ class Zc{`],
   ["document.querySelectorAll(\".start-btn kbd\").forEach(e=>e.textContent=A.connected?\"✕\":\"Enter ↵\"),", ""],
   ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));v(this,"draftEl",document.getElementById("draft-meter"));'],
   ['Ni(this.transModeEl,A.transmission),this.needle.style.transform', 'Ni(this.transModeEl,A.transmission),slipstream.render(this.draftEl,A.draftRun),this.gripEl.classList.toggle("hidden",!A.raceWear),A.raceWear&&Ni(this.gripEl,"GRIP "+Math.round(100*raceGrip(A.raceWear))+"%"),this.needle.style.transform'],
-  ['new Jl;', `const realismGame=new Jl;
+  ['const singleGame=new Jl;globalThis.FeverMenus.single(singleGame,yi);', `const realismGame=new Jl;
+globalThis.FeverMenus.install(realismGame);
 function setLevel(value){
   realism=value;
   try{localStorage.setItem("rollingstart.realism",String(value))}catch{}
@@ -274,7 +275,7 @@ async function load(){
   globalThis.RollingIronworks=trackSelector;
   globalThis.RollingDraft=Drafting;
   globalThis.RollingSeasonInstall=installSeason;
-  const response=await fetch("./arcade.html?v=c98a3cd");
+  const response=await fetch("./arcade.html?v=scf2");
   if(!response.ok)throw Error("Game bundle: "+response.status);
   const html=await response.text();
   const start='<script type="module">';
@@ -294,5 +295,5 @@ async function load(){
 }
 load().catch(error=>{
   console.error(error);
-  document.getElementById("game-loading").textContent="Unable to load the game. Refresh to retry.";
+  globalThis.FeverMenus.failure();
 });

@@ -57,4 +57,4 @@ assert.equal(new Set(finish.map(r=>r.id)).size,40);
 const saved=recordRace(start,finish.map(r=>r.id),false,finish);
 assert.equal(saved.results[2].track,'golden');assert.equal(saved.results[2].grid,start.qualifying.position);
 assert.equal(Object.keys(saved.results[2].times).length,40);
-assert.equal(qualify(saved,[17,18],Array(39).fill(18)).qualifying.track,'parkway');
+assert.equal(qualify(saved,[20,21],Array(39).fill(21)).qualifying.track,'silver');

@@ -29,7 +29,7 @@ export function preferences(storage,level=0,gear='AT'){
 function panelRow(id){
   const label=labels[id],head='<span class="tune-label">'+label+'</span>';
   if(choices[id])return '<div class="tune-row" data-option="'+id+'">'+head+'<div class="tune-options" role="group" aria-label="'+label+'">'+
-    choices[id].map(v=>'<button type="button" data-choice="'+v+'">'+({AT:'Automatic',MT:'Manual'}[v]||v)+'</button>').join('')+'</div></div>';
+    choices[id].map(v=>'<button type="button" data-choice="'+v+'">'+({AT:'Automatic',MT:'Manual',Auto:'Auto detect'}[v]||v)+'</button>').join('')+'</div></div>';
   return '<label class="tune-row" data-option="'+id+'">'+head+'<span class="tune-range"><input aria-label="'+label+'" type="range" min="0" max="'+max(id)+'" step="'+step(id)+'"><output></output></span></label>';
 }
 function touchControls(game){
@@ -76,9 +76,10 @@ export function installSettings(game,T,units,setLevel,getLevel){
   const data=preferences(storage,getLevel(),game.season.savedGear?.()||game.transmission);
   const dialog=document.createElement('dialog');
   dialog.id='race-settings';dialog.setAttribute('aria-labelledby','setup-title');
-  dialog.innerHTML='<header><i class="checker"></i><h2 id="setup-title">Settings</h2><i class="checker"></i></header>'+
-    '<nav aria-label="Settings sections">'+pages.map(p=>'<button>'+p+'</button>').join('')+'</nav>'+
-    '<section></section><footer><button id="setup-done">Done</button></footer>';
+  dialog.className='fever';
+  dialog.innerHTML='<div class="menu">'+game.menus.head('setup-title')+'<div class="controls">'+
+    '<nav class="actions" aria-label="Settings sections">'+pages.map(p=>'<button>'+p+'</button>').join('')+'</nav>'+
+    '<section></section><footer><small id="audio-state"></small><button id="setup-done" class="primary"><span>Done</span></button></footer></div></div>';
   document.body.append(dialog);
   const tabs=[...dialog.querySelectorAll('nav button')],body=dialog.querySelector('section');
   const done=$('setup-done'),badge=document.createElement('div');
@@ -93,13 +94,14 @@ export function installSettings(game,T,units,setLevel,getLevel){
   }
   function save(){
     try{storage.setItem(key,JSON.stringify(data))}catch{}
-    $('setup-summary').textContent=data.difficulty+'  ·  '+data.realism+'% realism';
   }
   const value=id=>({
     units:units(),sound:Math.round(100*(audio.muted?0:audio.masterVolume)),
     music:Math.round(100*(audio.musicOn?audio.musicVolume:0)),announcer:audio.announcerOn?'On':'Off'
   })[id]??data[id];
   function render(){
+    $('audio-state').textContent=tab===2&&!value('sound')?'Output muted':'';
+    dialog.classList.toggle('deferred',pit.open);
     for(const row of body.children){
       const id=row.dataset.option,v=value(id);
       if(choices[id])for(const b of row.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.choice===v));
@@ -142,15 +144,13 @@ export function installSettings(game,T,units,setLevel,getLevel){
   }
   function open(){
     if(dialog.open)return;
-    previousFocus=document.activeElement;drive.clear();game.keys.clear();
+    previousFocus=pit.open?$('pause-settings'):$('btn-settings');drive.clear();game.keys.clear();
+    game.menus.banner('setup-title','Settings',{context:pit.open?'Paused   /   '+game.season.session().name:''});
     switchTab(0);dialog.showModal();focusRow(0);
   }
   function close(){
     dialog.close();
-    if(pit.open){
-      pit.showPage(mode()==='Touch'?2:mode()==='Controller'&&game.pad.connected?0:1);
-      pit.actions[2].focus();
-    }else previousFocus?.focus();
+    previousFocus?.focus();
   }
   function focusRow(index){
     const row=body.children[index];
@@ -184,17 +184,8 @@ export function installSettings(game,T,units,setLevel,getLevel){
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();navigate(e.key==='ArrowUp'?-1:1)}
     if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();navigate(1)}
   };
-  // Keep the original pause information tabs and controller navigation.
-  const [resume,restart,setup,...others]=pit.actions;
-  for(const b of others.slice(0,-1))b.remove();
-  pit.actions=[resume,restart,setup,others.at(-1)];
-  setup.textContent='Settings';setup.onclick=open;setup.removeAttribute('aria-pressed');
-  pit.labels=()=>{
-    drive.clear();
-    pit.panel.querySelector('header span').textContent=$('finish-venue').textContent;
-  };
+  game.menus.pause(open);
   $('btn-settings').onclick=open;
-  $('season-settings').onclick=open;
   let lastMode;
   function syncMode(){
     const current=mode();
