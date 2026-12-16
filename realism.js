@@ -12,6 +12,14 @@ try{realism=Nt(Number(localStorage.getItem("rollingstart.realism"))||0,0,1)}catc
 const realMix=(arcade,sim)=>Ds(arcade,sim,realism);
 const realCheckpoint=()=>12+Math.round(5*realism);
 const realLap=()=>15+Math.round(6*realism);
+// On Ironworks the shorter low line scrubs speed sooner in a drift.
+// Ease into the change with banking, and cap the outside benefit before the wall.
+function ironDriftSpeed(sample,lateral,gas){
+  const lane=Nt(lateral,-9,8);
+  const inside=JA(-lane,1,9);
+  const offset=lane*.37+inside*(1.05-1.55*JA(gas,.82,1));
+  return 81.25+JA(sample.bank,.10,.51)*offset;
+}
 function realGrip(sample){return 15.2*Math.cos(sample.bank)}
 // Track coordinates are compressed compared with full-size racing circuits.
 // Calibrate the lateral demand to the existing game's world scale, not raw SI metres.
@@ -63,9 +71,13 @@ class Zc{`],
   ['(this.isDrifting?12:8.5)*Math.min(1,this.speed/6)', 'realMix(this.isDrifting?12:8.5,this.isDrifting?3.4:1.8)*Math.min(1,this.speed/6)'],
   ['const oA=38-25*Math.max(0,W-this.frontLoad)', 'const oA=realMix(38-25*Math.max(0,W-this.frontLoad),13.5-3*Math.abs(this.steerInput))*raceGrip(this.raceWear)'],
   ['Ds(oA,18,h)*A', 'Ds(oA,realMix(18,8),h)*A'],
-  // Outer lanes have a larger turn radius. Only alter the local physics sample,
-  // leaving the underlying road, lap distance and other track untouched.
-  ['const e=s.sampleAt(this.s),Q=(t.right?', 'const e=s.sampleAt(this.s);if(s.ironworks)e.curvature/=1-e.curvature*this.lateral*Math.cos(e.bank);const Q=(t.right?'],
+  // The game compresses extra distance around the outside. Scale the lane
+  // radius difference too, so a grip-limited high line cannot dominate.
+  // Only the Ironworks player sample changes, never the track or its timing.
+  ['const e=s.sampleAt(this.s),Q=(t.right?', 'const e=s.sampleAt(this.s);if(s.ironworks)e.curvature/=1-.64*e.curvature*this.lateral*Math.cos(e.bank);const Q=(t.right?'],
+  // Retain the outside lane's extra distance all the way to the wall.
+  ['*(1-JA(X,s.roadHalfWidth-2,s.roadHalfWidth));return this.advance', '*(s.ironworks&&this.lateral>0?1:1-JA(X,s.roadHalfWidth-2,s.roadHalfWidth));return this.advance'],
+  ['q=V*Math.max(0,this.speed-81.25)*2.15','q=V*Math.max(0,this.speed-(s.ironworks?ironDriftSpeed(e,this.lateral,g):81.25))*2.15'],
   ['cA=_*8.8*(1-T)', 'cA=_*(8.8*(1-T)*(1-realism)+(s.ironworks?Nt((7-this.lateral)*.32,0,5.5):0))'],
   ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+(this.draftRun?slipstream.bonus(this.draftRun,this.wake):realMix(7,2.2)*this.wake)'],
   ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+(this.draftRun?.remaining>0?7:realMix(6,2.6)*this.wake))*(1-.53*V)*A'],

@@ -69,3 +69,70 @@ for(const level of [0,.5,1]){
 select(false);assert.equal(game.track,park);assert.equal(scene.children.length,1);
 select(true);assert.equal(game.track,track);select(false);assert.equal(game.track,park);
 console.log('Track switching and mesh reuse passed');
+
+// Repeatable rolling laps on three grooves. Use the actual car update, keep
+// the steering controller identical within each test and discard the out-lap.
+function lineLap(level,target,{apexSpeed=Infinity,throttle=1,gear='AT'}={}){
+  setLevel(level);
+  const drift=level===.65,dt=1/120;
+  const car=new Zc();car.resetForRollingStart(track,gear);
+  car.s=car.totalDistance=0;car.lateral=target;car.speed=64;car.gear=4;
+  let time=0,last=0,hits=0,maxDeviation=0,exit=0,count=0,drifting=0;
+  const laps=[];
+  while(laps.length<3&&time<65){
+    const r=track.sampleAt(car.s),look=track.sampleAt(car.s+(drift?15:13));
+    const loc=car.s%track.checkpointS;
+    const demand=look.curvature*.30*car.speed**2+Math.sin(look.bank)*9.81;
+    const feed=drift?demand/(15.2*1.1):demand*(1+Math.max(0,car.speed-25)*.003)/(15.2*1.36*Math.cos(look.bank)*.98);
+    const steer=feed-(car.lateral-target)*(drift?.17:.2)-car.lateralVel*(drift?.19:.12);
+    const dist=loc<141?141-loc:loc<380?0:track.checkpointS+141-loc;
+    const limit=Math.sqrt(apexSpeed**2+2*3.4*dist);
+    const gas=drift?(loc>=160&&loc<350?throttle:1):Math.min(1,Math.max(0,(limit-car.speed)*3));
+    const tap=drift&&loc>=96&&loc<103;
+    const event=car.update(dt,{steerAxis:Math.max(-1,Math.min(1,steer)),gasAmount:gas,brakeAmount:tap?.6:0},track,false,0);
+    time+=dt;
+    if(event.wallHitIntensity)hits++;
+    if(laps.length){
+      if(r.bank>.54)maxDeviation=Math.max(maxDeviation,Math.abs(car.lateral-target));
+      if(loc>396&&loc<404){exit+=car.speed;count++}
+      if(car.isDrifting)drifting++;
+    }
+    if(event.lapCompleted){
+      const crossing=time-car.s/car.speed;
+      laps.push(crossing-last);last=crossing;
+    }
+  }
+  assert.equal(laps.length,3);
+  return {time:(laps[1]+laps[2])/2,exitMph:exit/count*2.23694,hits,maxDeviation,drifting};
+}
+function compareLines(label,rows){
+  const times=rows.map(r=>r.time);
+  console.log(label,rows.map(r=>[r.time.toFixed(3),r.exitMph.toFixed(1),r.maxDeviation.toFixed(2)]));
+  assert(rows.every(r=>!r.hits&&r.maxDeviation<2.5),'must stay in the chosen groove');
+  assert(Math.max(...times)-Math.min(...times)<.15,'competitive grooves within 0.15s');
+  assert(rows[2].exitMph>rows[1].exitMph&&rows[1].exitMph>rows[0].exitMph);
+}
+const drifting=[-10,0,9].map(x=>lineLap(.65,x));
+assert(drifting.every(r=>r.drifting>0));
+compareLines('65% drift, low / middle / high [seconds, exit mph, max lane error]',drifting);
+const nearWall=lineLap(.65,12.55);
+assert(!nearWall.hits && nearWall.time>=drifting[2].time-.01,'wall must not shorten the outer path');
+const feathered=lineLap(.65,-10,{throttle:.82});
+assert(!feathered.hits&&feathered.maxDeviation<2.5&&feathered.time<drifting[0].time);
+console.log('65% low line with 82% throttle mid-turn',feathered.time);
+for(const gear of ['AT','MT']){
+  // Bisect to 0.05 m/s, independently finding the clean speed limit for
+  // each lane. Fail if the driver cannot stay inside a 2.5 m tolerance.
+  const clean=[-8,0,8].map(target=>{
+    let lo=69,hi=82,best;
+    while(hi-lo>.05){
+      const apexSpeed=(lo+hi)/2;
+      const r=lineLap(1,target,{apexSpeed,gear});
+      if(!r.hits&&!r.drifting&&r.maxDeviation<2.5){best=r;lo=apexSpeed}
+      else hi=apexSpeed;
+    }
+    assert(best,'No clean lap found for '+gear+' at '+target);
+    return best;
+  });
+  compareLines('100% '+gear+' clean laps, low / middle / high',clean);
+}
