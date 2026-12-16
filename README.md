@@ -38,7 +38,7 @@ At 25% realism and higher, both Quick Race and championship races use progressiv
 
 ## Track practice
 
-Select **Season → Track practice** for five solo circuits. Three are currently exclusive to practice. They use the transmission and realism selected on the title screen, keep separate personal records and leave the championship unchanged.
+Select **Season → Track practice** for five solo circuits. Silver State and Blackwater are currently exclusive to practice. They use the transmission and realism selected on the title screen, keep separate personal records and leave the championship unchanged.
 
 | Track | Distance | Laps | What to look for |
 | --- | ---: | ---: | --- |
@@ -55,13 +55,13 @@ Select **Season → Track practice → Ironworks Speedway** for 12 solo timed la
 Run `node tests/ironworks.test.cjs` to check the generated track, scene switching and 12-lap driving simulations at three realism levels. Run `node tests/iron-race.test.cjs` for qualifying and a full 40-car simulation.
 
 ## Season mode
-- Select **Season** (keyboard Q or controller L1) for a five-race championship. Round 2 is at Ironworks Speedway. Rounds 1, 3, 4 and 5 are at 360 Parkway. Previously earned grids stay at the track where you qualified.
+- Select **Season** (keyboard Q or controller L1) for a five-race championship. Round 2 is at Ironworks Speedway and Round 3 is at Golden State Raceway. Rounds 1, 4 and 5 are at 360 Parkway. Previously earned grids stay at the track where you qualified.
 - Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
-- Ironworks runs 12 laps and Parkway runs eight. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
+- Golden State runs five laps, Ironworks runs 12 and Parkway runs eight. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
 - Your qualifying grid and completed race results are saved locally. The dedicated Season menu offers the next qualifier/race, championship and past race results, solo track practice, drift practice, and a confirmed restart. Realism and transmission are held constant for the season.
-- **Quick Race** offers both tracks. Drift practice stays at 360 Parkway.
+- **Quick Race** offers 360 Parkway, Ironworks and Golden State. Drift practice stays at 360 Parkway.
 - Race results show all 40 drivers by elapsed finish time, opening on the page containing your finishing position. Opponents still racing when you finish are simulated to the line. Older saved races retain positions but do not have finish times.
-- Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests.
+- Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests. Run `node tests/golden-race.test.cjs` for Golden State qualifying and a 40-car race.
 
 ## Your first race
 

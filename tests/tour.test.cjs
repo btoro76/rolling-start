@@ -205,4 +205,11 @@ select(false);assert.equal(game.track,park);assert.equal(scene.children.length,1
     if(id)assert.equal(JSON.parse(records.get('rollingstart.'+id+'.practice.v1.AT.realism.50')).length,2*laps);
   }
   assert.equal(records.size,4);
+  timing.tourVenue='golden';timing.tourMode='qualify';timing.start('AT',2);
+  assert.equal(timing.best.length,0);
+  timing.tourMode='race';timing.start('AT',5);assert.equal(timing.best.length,0);
+  for(let i=0;i<5;i++){timing.split(i*32+16);timing.split(i*32+32,32)}
+  timing.finish(false,'AT');
+  assert.equal(JSON.parse(records.get('rollingstart.golden.race.v1.AT.realism.50')).at(-1),160);
+  timing.tourMode='practice';timing.start('AT',5);assert.equal(timing.best.at(-1),150);
 }

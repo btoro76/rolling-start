@@ -2,7 +2,8 @@ import {tour} from "./tour.js?v=3";
 import {RaceResults} from "./race-results.js?v=2";
 // Season state and controller, kept separate from the upstream game bundle.
 export const PLAYER=39, ROUNDS=5, STORAGE="rollingstart.season.v1";
-const schedule=["parkway","iron","parkway","parkway","parkway"];
+const schedule=["parkway","iron","golden","parkway","parkway"];
+const raceTracks=[...new Set(schedule)];
 const courses={parkway:{name:"360 Parkway",laps:8},iron:{name:"Ironworks Speedway",laps:12},...tour};
 function nextTrack(s){
   // A grid saved before multi-track seasons was already earned at Parkway.
@@ -89,6 +90,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     const iron=id==="iron",course=courses[id];
     selectTrack(tour[id]?id:iron);
     game.timing.tourVenue=tour[id]?id:null;
+    game.timing.tourMode=kind==="track"?"practice":kind;
     doc.body.classList.toggle("tour-practice",!!tour[id]);
     doc.body.classList.toggle("iron-practice",iron&&kind==="track");
     doc.body.classList.toggle("long-race",course.laps===12&&kind!=="qualify");
@@ -148,15 +150,15 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     $("race-lap-toggle").onclick=()=>{personal=!personal;$("finish-screen").classList.toggle("personal-results",personal);$("race-lap-toggle").textContent=personal?"Race results":"My laps";$("race-results-heading").textContent=personal?"MY LAP TIMES":"FINAL CLASSIFICATION";};
     pageTable("race-results",rows,r=>r.time===null?"DNF":format(r.time));
   }
-  const tourButtons=Object.keys(tour).map(id=>"practice-"+id);
-  const trackButtons=()=>["practice-parkway","practice-iron",...(menu==="tracks"?tourButtons:[]),"practice-back"];
+  const tourIds=Object.keys(tour);
+  const trackButtons=()=>[...(menu==="tracks"?Object.keys(courses):raceTracks).map(id=>"practice-"+id),"practice-back"];
   function showMenu(view="home"){
     menu=view;active=view!=="quick";confirmRestart=false;focusIndex=0;
     visible("title-screen",false);visible("season-screen",true);visible("season-home",view==="home");visible("season-history",view==="history");
-    $("season-menu-status").textContent=saved?saved.stage==="complete"?"5 / 5 RACES COMPLETE":"RACE "+(saved.results.length+1)+" / 5 · "+(saved.stage==="race"?"GRID SET":"QUALIFYING"):"5 RACES · 2 TRACKS";
+    $("season-menu-status").textContent=saved?saved.stage==="complete"?"5 / 5 RACES COMPLETE":"RACE "+(saved.results.length+1)+" / 5 · "+(saved.stage==="race"?"GRID SET":"QUALIFYING"):ROUNDS+" RACES · "+raceTracks.length+" TRACKS";
     const picking=view==="tracks"||view==="quick";
     visible("practice-tracks",picking);
-    for(const button of tourButtons)visible(button,view==="tracks");
+    for(const id of tourIds)visible("practice-"+id,view==="tracks"||(view==="quick"&&raceTracks.includes(id)));
     $("practice-tracks").classList.toggle("all-tracks",view==="tracks");
     $("mode-heading").textContent=view==="quick"?"QUICK RACE":"SEASON MODE";
     $("venue-label").textContent=view==="quick"?"40 CARS":view==="tracks"?"TRACK PRACTICE":view==="history"||saved?.stage==="complete"?"CHAMPIONSHIP":courses[nextTrack(saved)].name.toUpperCase();
@@ -210,7 +212,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
     origStart(false);tracker.start();game.season.onRaceStarted?.(false);
   }
   function pickTrack(id){
-    if(menu==="quick"){if(!tour[id])quick(id);return;}
+    if(menu==="quick"){if(raceTracks.includes(id))quick(id);return;}
     practiceVenue=id;launch("track");
   }
   function back(){if(menu==="tracks"||menu==="history")showMenu();else mainMenu();}
@@ -317,7 +319,7 @@ export function installSeason(game,{getRealism,setRealism,format,ordinal,rivals,
   $("season-track").onclick=()=>showMenu("tracks");
   $("practice-parkway").onclick=()=>pickTrack("parkway");
   $("practice-iron").onclick=()=>pickTrack("iron");
-  for(const id of Object.keys(tour))$("practice-"+id).onclick=()=>pickTrack(id);
+  for(const id of tourIds)$("practice-"+id).onclick=()=>pickTrack(id);
   $("practice-back").onclick=back;
   $("season-drift").onclick=()=>launch("drift");
   $("season-main").onclick=mainMenu;

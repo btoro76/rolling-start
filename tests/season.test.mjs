@@ -41,7 +41,7 @@ const game={phase:'title',transmission:'AT',player,aiPack:pack,track,
 doc.getElementById('btn-at').clickHandler=()=>game.transmission='AT';
 doc.getElementById('btn-mt').clickHandler=()=>game.transmission='MT';
 let realism=.5;
-installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),selectTrack:iron=>track.ironworks=iron,storage:save,doc});
+installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),selectTrack:choice=>{track.id=typeof choice==="string"?choice:null;track.ironworks=choice===true},storage:save,doc});
 game.season.begin();assert.equal(game.phase,"title");doc.getElementById("season-continue").click();
 for(let round=0;round<5;round++){
   assert.equal(game.player.totalLaps,2);assert.equal(pack.group.visible,false);assert.equal(game.season.qualifying,true);
@@ -49,16 +49,26 @@ for(let round=0;round<5;round++){
   game.currentLapTime=12;game.totalRaceTime=12;game.season.tick({lapCompleted:true});
   game.currentLapTime=11;game.totalRaceTime=23;game.season.tick({lapCompleted:true});
   const stored=readSeason(save);assert.equal(stored.stage,'race');assert.equal(stored.qualifying.best,11);
+  if(round===2){
+    assert.equal(game.timing.tourMode,"qualify");
+    assert.equal(track.id,"golden");
+    const oldGrid={...stored,qualifying:{...stored.qualifying,track:"parkway"}};
+    assert.equal(recordRace(oldGrid,expected).results[2].track,"parkway");
+  }
   if(round===0){game.returnToTitle();realism=.1;doc.getElementById("season-continue").click();assert.equal(realism,.5)}
   else game.startRace();
-  assert.equal(stored.qualifying.track,round===1?'iron':'parkway');
-  if(round===1){game.returnToTitle();doc.getElementById('season-continue').click();}
-  assert.equal(game.player.totalLaps,round===1?12:8);assert.equal(track.ironworks,round===1);
+  assert.equal(stored.qualifying.track,['parkway','iron','golden','parkway','parkway'][round]);
+  if(round===1||round===2){game.returnToTitle();doc.getElementById('season-continue').click();}
+  if(round===2){
+    assert.equal(track.id,'golden');assert.equal(game.timing.tourMode,'race');
+    assert.equal(game.raceResults.line,5000);
+  }
+  assert.equal(game.player.totalLaps,[8,12,5,8,8][round]);assert.equal(track.ironworks,round===1);
   assert.equal(pack.group.visible,true);assert.equal(game.season.qualifying,false);
   const order=[...cars.map(c=>({id:c.id,d:c.totalDistance})),{id:PLAYER,d:player.totalDistance}].sort((a,b)=>b.d-a.d).map(x=>x.id);
   assert.deepEqual(order,stored.grid);
   player.totalDistance=player.totalLaps*1000;game.finishRace(false);assert.equal(Object.keys(readSeason(save).results.at(-1).times).length,40);
-  assert.equal(readSeason(save).results.length,round+1);
+  assert.equal(readSeason(save).results.length,round+1);assert.equal(readSeason(save).results.at(-1).track,stored.qualifying.track);
   if(round<4)game.startRace();
 }
 assert.equal(readSeason(save).stage,'complete');
@@ -108,7 +118,13 @@ for(const [id,n] of [['golden',5],['silver',8],['black',4]]){
   game.returnToTitle();assert.equal(game.timing.tourVenue,null);
   assert.equal(save.getItem(STORAGE),untouched);
   doc.getElementById('season-main').click();game.startRace();
-  doc.getElementById('practice-'+id).click();assert.equal(game.phase,'title');
-  doc.getElementById('practice-back').click();
+  doc.getElementById('practice-'+id).click();
+  if(id==='golden'){
+    assert.equal(game.phase,'countdown');assert.equal(game.timing.tourMode,'race');
+    assert.equal(game.player.totalLaps,5);assert(pack.group.visible&&game.raceResults.enabled);
+    game.returnToTitle();assert.equal(save.getItem(STORAGE),untouched);
+  }else{
+    assert.equal(game.phase,'title');doc.getElementById('practice-back').click();
+  }
 }
 console.log('All three practice sessions, retry, records key and race isolation passed');
