@@ -14,7 +14,7 @@ Serve this fork from a static HTTP server (for example, `python -m http.server 8
 
 - **0%:** original arcade physics, opponent behavior and race timing.
 - **50%:** a mix of arcade and grip-limited handling, with more measured acceleration, braking and drafting.
-- **100%:** speed-sensitive steering, lateral tire grip and cornering demand, longer braking distances, less drift assistance, stronger wall penalties and rivals that anticipate bends rather than receiving gap-based pace adjustments.
+- **100%:** speed-sensitive steering, lateral tire grip and cornering demand, longer braking distances, less drift assistance, stronger wall penalties and competitive opponents that retain their original corner speeds, acceleration and drafting. The gap-based pace adjustment fades out as realism increases. Starting at 25% realism, the slowest rivals receive a progressive pace increase, reducing the base-speed spread by approximately 30% at 25% and 65% at 100%. Below 25%, the original speed spread is preserved.
 
 The clock is adjusted for longer laps and personal records are kept separately for each realism setting. This is a tunable racing model, not a measured vehicle simulator. Start around 25–50% and increase as desired.
 

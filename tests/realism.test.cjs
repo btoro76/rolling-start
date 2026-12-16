@@ -12,7 +12,7 @@ function load(s,patched){
  const ai=s.slice(s.indexOf('const{clamp:Qs,damp:qi,smoothstep:Ps}'),s.indexOf('const{clamp:Qs,damp:qi,smoothstep:Ps}')+10000);
  // Extract class without trailing definitions; stub visual creation.
  const aiEnd=ai.indexOf('}}',ai.indexOf('syncCarVisual(A,t,s){'))+2;
- const script=prefix+';\n'+physics+';\nconst Tl=()=>null;'+track+';\n'+ai.slice(0,aiEnd)+';\n globalThis.test={Zc,Rl,el,'+(patched?'setRealism(v){realism=v},realCurveSpeed,realRivalLimit':'setRealism(){}')+'};';
+ const script=prefix+';\n'+physics+';\nconst Tl=()=>null;'+track+';\n'+ai.slice(0,aiEnd)+';\n globalThis.test={Zc,Rl,el,'+(patched?'setRealism(v){realism=v},realCurveSpeed,realCurveDemand,realRivalBase':'setRealism(){}')+'};';
  const ctx={console,document:{createElement(){return{relList:{supports(){return true}}}}},window:{},self:{},performance,localStorage:{getItem(){return null}},Al:Array(39).fill({}),ZB:()=>({root:{},damage:{reset(){}}})};
  vm.createContext(ctx);vm.runInContext(script,ctx);
  return ctx.test;
@@ -39,10 +39,10 @@ for(const level of [.25,.5,1]){
  after.setRealism(level);let p=new after.Zc;p.resetForRollingStart(track,'AT');p.lateral=0;
  let hits=0,t=0,maxLat=0;
  for(;t<180 && p.lap<3;t+=1/120){
-  let sample=track.sampleAt(p.s),target=90;
-  for(let d=0;d<=240;d+=15){let v=after.realCurveSpeed(track.sampleAt(p.s+d))*.85;target=Math.min(target,Math.sqrt(v*v+2*8*d));}
-  const demand=sample.curvature*p.speed*p.speed+Math.sin(sample.bank)*9.81;
-  const steer=Math.max(-1,Math.min(1,demand/(15.2*1.1)-p.lateral*.13-p.lateralVel*.15));
+  let sample=track.sampleAt(p.s),target=87.5;
+  for(let d=0;d<=240;d+=15){let v=after.realCurveSpeed(track.sampleAt(p.s+d))*.97;target=Math.min(target,Math.sqrt(v*v+2*8*d));}
+  const demand=after.realCurveDemand(sample)*p.speed*p.speed+Math.sin(sample.bank)*9.81;
+  const steer=Math.max(-1,Math.min(1,demand/(15.2*1.1)-p.lateral*.14-p.lateralVel*.18));
   let result=p.update(1/120,{steerAxis:steer,gasAmount:Math.max(0,Math.min(1,(target-p.speed)*.5)),brakeAmount:Math.max(0,Math.min(1,(p.speed-target)*.4))},track,false,0);
   if(result.wallHitIntensity)hits++;maxLat=Math.max(maxLat,Math.abs(p.lateral));assert(Number.isFinite(p.speed)&&Number.isFinite(p.lateral));
  }
@@ -61,8 +61,40 @@ function rival(api,level){
 assert.equal(rival(before,0),rival(after,0));
 const rivalSpeeds=[0,.25,.5,.75,1].map(level=>rival(after,level));
 console.log('Rival corner-entry speeds',rivalSpeeds);
-assert(rivalSpeeds[4]<rivalSpeeds[0]);
+for(const speed of rivalSpeeds)assert(speed>=rivalSpeeds[0]*.98, "A realism setting must not slow the AI");
 let accel=[],brake=[];
 for(const level of [0,.25,.5,.75,1]){const m=run(after,level);accel.push(m.accel[0]);brake.push(m.brake[0]);}
 for(let i=1;i<accel.length;i++){assert(accel[i]<accel[i-1]);assert(brake[i]>brake[i-1]);}
 console.log('All physics assertions passed.');
+
+// Run all 39 opponents together for 40 seconds, with real drafting,
+// traffic avoidance, lap wraps and car separation; player stays out of traffic.
+function fieldPace(api,level){
+ api.setRealism(level);
+ const pack=Object.create(api.el.prototype);
+ const order=JSON.parse(original.match(/OQ=(\[[0-9,]+\])/)[1]);
+ const count=order.length;
+ const damage={reset(){},contact(){}};
+ const cars=order.map((rank,id)=>({id,baseMaxSpeed:79+13.35*(rank/(count-1))+(id%4-1.5)*.55,s:0,totalDistance:0,speed:62,lateral:0,targetLateral:0,laneTimer:0,crash:new api.Zc().crash,visual:{damage}}));
+ Object.assign(pack,{cars,count,tow:new Float64Array(count),lateralSpeed:new Float64Array(count),slowing:new Array(count),contactTimer:new Float64Array(count),variation:0,incidentAt:Infinity,skid:-1,mistake:-1,syncCarVisual(){}});
+ pack.resetForRollingStart(track,.5);
+ const player=new api.Zc();player.resetForRollingStart(track,'MT');player.lateral=100;player.speed=85;
+ const start=cars.map(car=>car.totalDistance);
+ for(let i=0;i<40*60;i++){
+  player.totalDistance+=player.speed/60;player.s=track.wrapS(player.totalDistance);
+  pack.update(1/60,track,player,true);
+ }
+ const progress=cars.map((car,i)=>car.totalDistance-start[i]).sort((a,b)=>a-b);
+ return {slowest:progress[0],median:progress[Math.floor(count/2)],fastest:progress[count-1]};
+}
+const stock=fieldPace(before,0);
+assert.deepStrictEqual(fieldPace(after,0),stock);
+console.log('Full field — 40-second distances (m)', stock);
+const spread=(p)=>p.fastest-p.slowest;
+for(const level of [0,.05,.10,.15,.20]){after.setRealism(level);assert.equal(after.realRivalBase(79),79);assert.equal(after.realRivalBase(92.5),92.5);}
+for(const [level,compression] of [[.25,.30],[.50,.4166666667],[.75,.5333333333],[1,.65]]){after.setRealism(level);assert(Math.abs((after.realRivalBase(79)-79)/(92.5-79)-compression)<1e-8);assert.equal(after.realRivalBase(92.5),92.5);}
+for(const level of [.25,.5,.75,1]){
+ const result=fieldPace(after,level);console.log('Realism',level,result);
+ for(const key of ['slowest','median','fastest'])assert(result[key]>=stock[key]*.98, 'AI field must remain competitive: '+level+' '+key);
+ assert(spread(result)<spread(stock), 'Field spread must be narrower: '+level);
+}

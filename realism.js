@@ -9,24 +9,19 @@ const realMix=(arcade,sim)=>Ds(arcade,sim,realism);
 const realCheckpoint=()=>12+Math.round(5*realism);
 const realLap=()=>15+Math.round(6*realism);
 function realGrip(sample){return 15.2*Math.cos(sample.bank)}
+// Track coordinates are compressed compared with full-size racing circuits.
+// Calibrate the lateral demand to the existing game's world scale, not raw SI metres.
+const realCurveDemand=sample=>sample.curvature*.30;
+// Preserve the arcade field below 25%. At 25% close 30% of the gap to
+// the front runners; at 100% close 65%, primarily by lifting the backmarkers.
+const realFieldCompression=()=>realism<.25?0:.30+.35*(realism-.25)/.75;
+const realRivalBase=pace=>pace+Math.max(0,92.5-pace)*realFieldCompression();
 function realCurveSpeed(sample){
-  const k=Math.abs(sample.curvature);
-  return k<.00015?98:Math.sqrt(Math.max(5,realGrip(sample)-Math.sign(sample.curvature)*Math.sin(sample.bank)*9.81)/k);
-}
-const realRivalCache=new WeakMap();
-function realRivalLimit(track,car){
-  const old=realRivalCache.get(car);
-  if(old&&old.track===track&&Math.abs(car.s-old.s)<8)return old.limit;
-  let limit=98;
-  for(let d=0;d<=260;d+=20){
-    const speed=realCurveSpeed(track.sampleAt(car.s+d))*.97;
-    limit=Math.min(limit,Math.sqrt(speed*speed+2*9*d));
-  }
-  realRivalCache.set(car,{track,s:car.s,limit});
-  return limit;
+  const k=Math.abs(realCurveDemand(sample));
+  return k<.00005?98:Math.min(98,Math.sqrt(Math.max(5,realGrip(sample)-Math.sign(sample.curvature)*Math.sin(sample.bank)*9.81)/k));
 }
 class Zc{`],
-  ['this.steerInput=Pt(this.steerInput,B,D,A)', 'this.steerInput=Pt(this.steerInput,B,realMix(D,E?9:B===0?7:7.5),A)'],
+  ['this.steerInput=Pt(this.steerInput,B,D,A)', 'this.steerInput=Pt(this.steerInput,B,realMix(D,E?6.5:B===0?5:6),A)'],
   ['this.rotationImpulse=1.25+1.65*this.frontLoad+2.45*this.shiftKick', 'this.rotationImpulse=(1.25+1.65*this.frontLoad+2.45*this.shiftKick)*realMix(1,.55)'],
   ['(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)', '(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)*realMix(1,.45)'],
   ['(this.isDrifting?12:8.5)*Math.min(1,this.speed/6)', 'realMix(this.isDrifting?12:8.5,this.isDrifting?3.4:1.8)*Math.min(1,this.speed/6)'],
@@ -34,22 +29,22 @@ class Zc{`],
   ['Ds(oA,18,h)*A', 'Ds(oA,realMix(18,8),h)*A'],
   ['cA=_*8.8*(1-T)', 'cA=_*8.8*(1-T)*(1-realism)'],
   ['LA-cA+7*this.wake', 'LA-cA+realMix(7,2.2)*this.wake'],
-  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.42)+realMix(6,1.4)*this.wake)*(1-.53*V)*A'],
+  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)+realMix(6,1.4)*this.wake)*(1-.53*V)*A'],
   ['-rA*A}', '-rA*realMix(1,1.4)*A}'],
   ['this.lateralVel=Pt(this.lateralVel,u,$,A),this.lateral+=this.lateralVel*A', `if(i||realism===0)this.lateralVel=Pt(this.lateralVel,u,$,A);else{
     const arcadeVelocity=Pt(this.lateralVel,u,$,A);
     const grip=realGrip(e)*Math.sqrt(Math.max(.18,1-(.78*w)**2-(.22*g)**2))*(1-.38*this.rearSlip);
-    const roadDemand=e.curvature*this.speed*this.speed+Math.sin(e.bank)*9.81;
-    const steer=this.steerInput/(1+Math.max(0,this.speed-25)*.005);
+    const roadDemand=realCurveDemand(e)*this.speed*this.speed+Math.sin(e.bank)*9.81;
+    const steer=this.steerInput/(1+Math.max(0,this.speed-25)*.003);
     const tyre=Nt(steer*grip*1.36-this.lateralVel*1.35,-grip,grip);
     const simVelocity=Nt(this.lateralVel+(tyre-roadDemand)*A,-32,32);
     this.lateralVel=realMix(arcadeVelocity,simVelocity);
+    this.speed=Math.max(0,this.speed-realism*Math.max(0,Math.abs(roadDemand)-grip)*.24*A);
   }this.lateral+=this.lateralVel*A`],
   ['this.speed*=1-Nt(.07+iA*.011,.07,.36)', 'this.speed*=1-Nt(realMix(.07,.12)+iA*realMix(.011,.016),realMix(.07,.12),realMix(.36,.58))'],
   ['X>s.roadHalfWidth&&(this.speed-=8*A)', 'X>s.roadHalfWidth&&(this.speed-=realMix(8,13)*A)'],
-  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)),C=realism===0?C:realMix(C,Math.min(t.baseMaxSpeed+realism*1.5,realRivalLimit(a,t)))'],
-  ['C+this.tow[e]*2.8', 'C+this.tow[e]*realMix(2.8,1.1)'],
-  ['m?2.9:1.55,A);return t.speed=Math.min(t.speed+11*A,n)', 'm?realMix(2.9,3.6):realMix(1.55,.85),A);return t.speed=realism===0?Math.min(t.speed+11*A,n):Math.max(t.speed-realMix(100,13.5)*A,Math.min(t.speed+realMix(11,4.8)*A,n))'],
+  ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6)'],
+  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8'],
   ['this.key="rollingstart.777.8laps.v1."+A', 'this.key="rollingstart.777.8laps.v1."+A+(realism?(".realism."+Math.round(realism*100)):"")'],
   ['this.raceTimer=45,this.totalRaceTime=0', 'this.raceTimer=45+Math.round(15*realism),this.totalRaceTime=0'],
   ['this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +12s"', 'this.raceTimer+=realCheckpoint();const o=c!==null?`+${realCheckpoint()}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realCheckpoint()+"s"'],
@@ -68,7 +63,7 @@ function displayRealism(){
   realismSlider.value=String(percent);
   realismValue.textContent=percent+"%";
   realismSlider.setAttribute("aria-valuetext",percent+"% realism");
-  realismHint.textContent=percent===0?"Original arcade handling":percent<40?"Arcade with more weight and grip limits":percent<75?"Progressive grip, longer braking and tougher rivals":"Brake early, manage grip and race the same corner limits";
+  realismHint.textContent=percent===0?"Original arcade handling":percent<40?"More weight and longer braking":percent<75?"Progressive grip, longer braking and tighter field":"Brake early, manage grip and race a tighter field";
 }
 function changeRealism(delta){realismSlider.value=String(Nt(Number(realismSlider.value)+delta,0,100));realismSlider.dispatchEvent(new Event("input"));}
 realismSlider.addEventListener("input",()=>{
