@@ -1,4 +1,4 @@
-import {RaceResults} from "./race-results.js?v=1";
+import {RaceResults} from "./race-results.js?v=2";
 // Season state and controller, kept separate from the upstream game bundle.
 export const PLAYER=39, ROUNDS=5, STORAGE="rollingstart.season.v1";
 const ids=Array.from({length:40},(_,i)=>i);

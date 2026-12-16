@@ -32,6 +32,7 @@ export class RaceResults{
     const pack=Object.create(Object.getPrototypeOf(game.aiPack));
     Object.assign(pack,game.aiPack,{
       cars:game.aiPack.cars.filter(c=>this.times[c.id]===null).map(c=>({...c,
+        draftRun:c.draftRun?{...c.draftRun}:undefined,
         raceWear:c.raceWear?{...c.raceWear}:undefined,
         crash:Object.assign(Object.create(Object.getPrototypeOf(c.crash)),c.crash),
         visual:{damage}})),
@@ -41,7 +42,7 @@ export class RaceResults{
     });
     // The player has left the competing field. Preserve relative race pace
     // without a phantom player collision or a huge artificial gap correction.
-    const dummy={s:0,totalDistance:game.player.totalDistance,speed:game.player.speed,lateral:100,lateralVel:0,transmission:game.player.transmission,crash:{height:0}};
+    const dummy={finished:true,s:0,totalDistance:game.player.totalDistance,speed:game.player.speed,lateral:100,lateralVel:0,transmission:game.player.transmission,crash:{height:0}};
     let elapsed=game.totalRaceTime;
     const dt=1/30,deadline=elapsed+240;
     while(pack.cars.length&&elapsed<deadline){

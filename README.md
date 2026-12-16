@@ -12,13 +12,25 @@ You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to g
 
 Serve this fork from a static HTTP server (for example, `python -m http.server 8000` from the repository root). Adjust **Realism** on the title screen before starting a race or practice run. The setting is remembered locally. On a controller, use D-pad up/down to adjust; left/right still selects the transmission.
 
-- **0%:** original arcade physics, opponent behavior and race timing.
+- **0%:** arcade handling and race timing, with the strongest slingshot.
 - **50%:** a mix of arcade and grip-limited handling, with more measured acceleration, braking and drafting.
-- **100%:** speed-sensitive steering, lateral tire grip and cornering demand, longer braking distances, less drift assistance, stronger wall penalties and competitive opponents that retain their original corner speeds, acceleration and drafting. The gap-based pace adjustment fades out as realism increases. Starting at 25% realism, the slowest rivals receive a progressive pace increase, reducing the base-speed spread by approximately 30% at 25% and 65% at 100%. Below 25%, the original speed spread is preserved.
+- **100%:** speed-sensitive steering, lateral tire grip and cornering demand, longer braking distances, less drift assistance, stronger wall penalties and competitive opponents with the same draft and slingshot limits as you. The gap-based pace adjustment fades out as realism increases. Starting at 25% realism, the slowest rivals receive a progressive pace increase, reducing the base-speed spread by approximately 30% at 25% and 65% at 100%. Below 25%, the original speed spread is preserved.
 
 The clock is adjusted for longer laps and personal records are kept separately for each realism setting. This is a tunable racing model, not a measured vehicle simulator. Start around 25–50% and increase as desired.
 
 Run the physics regression tests with `node tests/realism.test.cjs`. The upstream bundle remains in `arcade.html`; `realism.js` applies checked modifications to its compiled game module and the title-screen controls live in `index.html`.
+
+## Drafting and slingshots
+
+In Quick Race and Season races, follow another car above 101 mph. Stay lined up about 10–12 metres behind it for two seconds to fill the blue meter above the speedometer. A longer gap charges more slowly. When the meter turns yellow and says **SLINGSHOT READY**, stay on the gas and steer into a clear passing lane on either side. The red meter counts down the boost. No button is needed. Braking or contact cancels it, and leaving too early drains the charge.
+
+| Realism | Full draft | Slingshot | Duration |
+| --- | ---: | ---: | ---: |
+| 0% | +12 mph | +20 mph | 2.5 s |
+| 50% | +9 mph | +16 mph | 2.0 s |
+| 100% | +7 mph | +12 mph | 1.5 s |
+
+These are increases in the speed limit for a clean run in fourth gear. The slingshot replaces the draft bonus. Traffic, tire condition and corners still affect speed. Rivals can draft you and each other. Qualifying and both practice modes are solo. Run `node tests/drafting.test.mjs` for the drafting rules.
 
 ## Race pace and tire wear
 

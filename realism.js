@@ -1,9 +1,11 @@
-import {installSeason} from "./season.js?v=2";
+import * as Drafting from "./drafting.js?v=1";
+import {installSeason} from "./season.js?v=3";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
   ['class Zc{', `
 // 0 = original arcade physics; 1 = grip-limited, speed-sensitive handling.
+const slipstream=globalThis.RollingDraft;
 let realism=0;
 try{realism=Nt(Number(localStorage.getItem("rollingstart.realism"))||0,0,1)}catch{}
 const realMix=(arcade,sim)=>Ds(arcade,sim,realism);
@@ -53,7 +55,7 @@ function rivalRacePace(p){
   return raceSpeed(p)+p.form+wave-fade;
 }
 class Zc{`],
-  ['this.gasAmount=i?0:g;const E=', 'this.gasAmount=i?0:g;if(!i&&this.raceWear){const load=.26+.18*g+.42*w+.55*this.rearSlip+.14*Math.abs(this.steerInput)+.28*Math.min(1,Math.abs(realCurveDemand(e)*this.speed*this.speed)/15.2)+.24*Math.min(1,Math.abs(this.lateralVel)/12);advanceRaceWear(this.raceWear,A,this.speed,load)}const E='],
+  ['this.gasAmount=i?0:g;const E=', 'this.gasAmount=i?0:g;if(!i&&this.draftRun)slipstream.advance(this.draftRun,this,A,g,w,this.crash.landed||this.wallRecovery>0);if(!i&&this.raceWear){const load=.26+.18*g+.42*w+.55*this.rearSlip+.14*Math.abs(this.steerInput)+.28*Math.min(1,Math.abs(realCurveDemand(e)*this.speed*this.speed)/15.2)+.24*Math.min(1,Math.abs(this.lateralVel)/12);advanceRaceWear(this.raceWear,A,this.speed,load)}const E='],
   ['this.steerInput=Pt(this.steerInput,B,D,A)', 'this.steerInput=Pt(this.steerInput,B,realMix(D,E?6.5:B===0?5:6),A)'],
   ['this.rotationImpulse=1.25+1.65*this.frontLoad+2.45*this.shiftKick', 'this.rotationImpulse=(1.25+1.65*this.frontLoad+2.45*this.shiftKick)*realMix(1,.55)'],
   ['(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)', '(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)*realMix(1,.45)'],
@@ -61,8 +63,11 @@ class Zc{`],
   ['const oA=38-25*Math.max(0,W-this.frontLoad)', 'const oA=realMix(38-25*Math.max(0,W-this.frontLoad),13.5-3*Math.abs(this.steerInput))*raceGrip(this.raceWear)'],
   ['Ds(oA,18,h)*A', 'Ds(oA,realMix(18,8),h)*A'],
   ['cA=_*8.8*(1-T)', 'cA=_*8.8*(1-T)*(1-realism)'],
-  ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+realMix(7,2.2)*this.wake'],
-  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+realMix(6,1.4)*this.wake)*(1-.53*V)*A'],
+  ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+(this.draftRun?slipstream.bonus(this.draftRun,this.wake):realMix(7,2.2)*this.wake)'],
+  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+(this.draftRun?.remaining>0?7:realMix(6,2.6)*this.wake))*(1-.53*V)*A'],
+  // Raise the original 98 m/s ceiling just enough for manual fourth at +20 mph.
+  ['this.speed=Nt(this.speed,0,98);const gA=', 'this.speed=Nt(this.speed,0,this.draftRun?100:98);const gA='],
+  ['this.crash.flying)return this.isDrifting=this.isDrafting=', 'this.crash.flying)return this.draftRun&&slipstream.reset(this.draftRun),this.isDrifting=this.isDrafting='],
   ['-rA*A}', '-rA*realMix(1,1.4)*A}'],
   ['this.lateralVel=Pt(this.lateralVel,u,$,A),this.lateral+=this.lateralVel*A', `if(i||realism===0)this.lateralVel=Pt(this.lateralVel,u,$,A);else{
     const arcadeVelocity=Pt(this.lateralVel,u,$,A);
@@ -76,6 +81,14 @@ class Zc{`],
   }this.lateral+=this.lateralVel*A`],
   ['this.speed*=1-Nt(.07+iA*.011,.07,.36)', 'this.speed*=1-Nt(realMix(.07,.12)+iA*realMix(.011,.016),realMix(.07,.12),realMix(.36,.58))'],
   ['X>s.roadHalfWidth&&(this.speed-=8*A)', 'X>s.roadHalfWidth&&(this.speed-=realMix(8,13)*A)'],
+  // Observe before advancing the field so the player and rivals use the same snapshot.
+  ['update(A,t,s,i){this.wallStrike=null,i&&', 'update(A,t,s,i){if(i&&s.draftRun)slipstream.scan(s.draftRun,s,this.cars,null,t.totalLength);this.wallStrike=null,i&&'],
+  ['playerCollisionIntensity:a,draftFactor:M', 'playerCollisionIntensity:a,draftFactor:s.draftRun?s.draftRun.strength:M'],
+  ['const E=this.resolveContact(s,Q,g,t,e,A);a=Math.max(a,E)', 'const E=this.resolveContact(s,Q,g,t,e,A);if(E>0&&Q.draftRun)slipstream.reset(Q.draftRun);a=Math.max(a,E)'],
+  ['this.slowing[B]=!1;const E=this.lateralSpeed[B]', 'this.slowing[B]=!1;Q.draftRun&&slipstream.reset(Q.draftRun);const E=this.lateralSpeed[B]'],
+  ['S=0,c=1/0;for(const l of this.cars)', 'S=0,c=1/0;if(t.draftRun)D=slipstream.rival(t.draftRun,t,this.cars,s,a,A,D,M);for(const l of this.cars)'],
+  ['this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?3:.9,A),C=Math.min(c,C+this.tow[e]*2.8)', 'if(t.draftRun){S=t.draftRun.strength;this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?7:2.4,A);C=Math.min(c,C+slipstream.bonus(t.draftRun,this.tow[e]))}else{this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?3:.9,A),C=Math.min(c,C+this.tow[e]*2.8)}'],
+  ['n=qi(t.speed,Math.max(0,C),m?2.9:1.55,A)', 'n=qi(t.speed,Math.max(0,C),m?2.9:t.draftRun?.remaining>0?4:1.55,A)'],
   ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6)'],
   ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
   ['this.key="rollingstart.777.8laps.v1."+A', 'this.key="rollingstart.777.8laps.v1."+A+(realism?(".realism."+Math.round(realism*100)):"")'],
@@ -89,6 +102,7 @@ class Zc{`],
   ['A.pressed(3)&&this.switchUnits(),A.pressed(14)', 'A.pressed(3)&&this.switchUnits(),(A.pressed(12)||A.pressed(13))&&changeRealism(A.pressed(12)?5:-5),A.pressed(14)'],
   ['if(this.phase==="racing"){const s=this.player.crash.flying', 'if(this.phase==="racing"){this.raceResults?.beforeStep();const s=this.player.crash.flying'],
   ['this.practice?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update', '(this.practice||this.season?.qualifying)?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update'],
+  ['this.draft=M.draftFactor,this.currentLapTime+=A', 'if(this.player.draftRun&&(g.wallHitIntensity>0||M.playerCollisionIntensity>0))slipstream.reset(this.player.draftRun);this.draft=M.draftFactor,this.currentLapTime+=A'],
   ['this.practice||(this.raceTimer-=A,this.totalRaceTime+=A)', 'this.practice||((this.season?.qualifying?this.raceTimer+=A:this.raceTimer-=A),this.totalRaceTime+=A),this.raceResults?.afterStep(A,this.totalRaceTime)'],
   ['this.audio.announce("Green flag! And we’re off!")', 'this.audio.announce("Green flag! And we’re off!"),this.season?.green()'],
   ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
@@ -99,8 +113,8 @@ class Zc{`],
   ['if(this.phase==="title"||this.phase==="finished"){if(this.phase==="title")A.pressed', 'if(this.phase==="title"||this.phase==="finished"){if(this.season?.menuPad(A))return;if(this.phase==="title")A.pressed'],
   ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
   ['document.querySelectorAll(".start-btn kbd")', 'document.querySelectorAll(".start-btn:not(.season-button) kbd")'],
-  ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));'],
-  ['Ni(this.transModeEl,A.transmission),this.needle.style.transform', 'Ni(this.transModeEl,A.transmission),this.gripEl.classList.toggle("hidden",!A.raceWear),A.raceWear&&Ni(this.gripEl,"GRIP "+Math.round(100*raceGrip(A.raceWear))+"%"),this.needle.style.transform'],
+  ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));v(this,"draftEl",document.getElementById("draft-meter"));'],
+  ['Ni(this.transModeEl,A.transmission),this.needle.style.transform', 'Ni(this.transModeEl,A.transmission),slipstream.render(this.draftEl,A.draftRun),this.gripEl.classList.toggle("hidden",!A.raceWear),A.raceWear&&Ni(this.gripEl,"GRIP "+Math.round(100*raceGrip(A.raceWear))+"%"),this.needle.style.transform'],
   ['new Jl;', `const realismGame=new Jl;
 const realismSlider=document.getElementById("realism-slider");
 const realismValue=document.getElementById("realism-value");
@@ -128,23 +142,29 @@ globalThis.RollingSeasonInstall(realismGame,{
 // Install outside the season controller so both race modes receive fresh
 // profiles, but solo qualifying and drift practice never receive them.
 const oldRaceTitle=realismGame.returnToTitle.bind(realismGame);
-const clearRaceWear=()=>{
-  delete realismGame.player.raceWear;
-  for(const car of realismGame.aiPack.cars)delete car.raceWear;
+const clearRaceProfiles=()=>{
+  for(const car of [realismGame.player,...realismGame.aiPack.cars]){
+    delete car.raceWear;
+    delete car.draftRun;
+  }
 };
 realismGame.season.onRaceStarted=function(practice=false){
-  clearRaceWear();
-  if(!practice&&!realismGame.season.qualifying&&realism>=.25&&realismGame.phase==="countdown"){
+  clearRaceProfiles();
+  if(!practice&&!realismGame.season.qualifying&&realismGame.phase==="countdown"){
+    realismGame.player.draftRun=slipstream.create(realism);
+    for(const car of realismGame.aiPack.cars)car.draftRun=slipstream.create(realism,car.id);
+    if(realism<.25)return;
     const seed=Math.floor(Math.random()*4294967296)>>>0;
     const length=realismGame.track.totalLength,laps=realismGame.player.totalLaps;
     realismGame.player.raceWear=raceWearProfile(seed,39,realism,length,laps,true);
     for(const car of realismGame.aiPack.cars)car.raceWear=raceWearProfile(seed,car.id,realism,length,laps);
   }
 };
-realismGame.returnToTitle=function(){clearRaceWear();return oldRaceTitle()};`]
+realismGame.returnToTitle=function(){clearRaceProfiles();return oldRaceTitle()};`]
 ];
 
 async function load(){
+  globalThis.RollingDraft=Drafting;
   globalThis.RollingSeasonInstall=installSeason;
   const response=await fetch("./arcade.html?v=c98a3cd");
   if(!response.ok)throw Error("Game bundle: "+response.status);
