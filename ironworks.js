@@ -131,11 +131,11 @@ export function buildIronworks(T,prototype){
   });
   for(const side of [1,-1]){
     const edge=15.6*side;
-    const paint=side>0?wall:wall.clone();
-    if(side<0)paint.repeat.x=-1;
+    const paint=side<0?wall:wall.clone();
+    if(side>0)paint.repeat.x=-1;
     all(r=>[at(r,edge),at(r,edge,1.48)],32,new Lit({map:paint}));
     all(r=>[at(r,edge,1.48),at(r,edge+.35*side,1.48)],1,new Lit({color:0xe6ddd0}));
-    all(r=>{const a=at(r,edge+.35*side,1.48),b=a.clone();b.y=-.25;return [b,a]},1,new Lit({color:0x735b4c}));
+    all(r=>{const a=at(r,edge,0),b=a.clone();b.y=-.25;return [b,a]},1,new Lit({color:0x735b4c}));
   }
   t.buildStartLine();
   const fence=texture(512,256,(g,w,h)=>{
@@ -198,6 +198,13 @@ export function buildIronworks(T,prototype){
       block(lamp.x,lamp.y,lamp.z,.3,.72,.72,0xffefb5,yaw,'light');
     }
   }
+  // The cut ends of the covered stands look out over the mill.
+  for(const s of [half-110,half+110]){
+    const r=t.sampleAt(s),side=outer(r,31,0);
+    beam(new Vec(side.x,0,side.z),outer(r,31,23),.8,steel);
+    beam(outer(r,5,2),outer(r,32,19),.9,oxide);
+    beam(outer(r,31,19),outer(r,22,22.8),.65,steel);
+  }
   // Paved paddock and coloured pit canopies along the front stretch.
   block(0,-.15,0,front*1.62,.34,214,0x766963);
   for(let j=-9;j<=9;j++){
@@ -210,6 +217,46 @@ export function buildIronworks(T,prototype){
     block(front-21,.09,z-4.4,8,.07,.16,0xf0dda5);
     block(front-40,2,z,4,4,8,0xe5d3bb);
     block(front-37.9,1.5,z,.15,1.1,8,paint);
+  }
+  // Parked service rigs and tyre racks give the pit lane a working scale.
+  for(let i=-4;i<=4;i++){
+    const z=i*18,paint=pick([0xd94323,0x156da5,0x354151,0xe49b28]);
+    block(front-42.5,1.6,z+5,3.9,2.7,3.9,paint);
+    block(front-41.2,2.3,z+5.3,1.7,.72,2.3,0x223949);
+    for(const dz of [-2.5,2.5,5.8]){
+      block(front-38.05,.63,z+dz,.6,1.12,1.1,0x27262a);
+      block(front-37.69,.62,z+dz,.2,.54,.55,0x9b968b);
+    }
+    for(const dz of [-4,4]){
+      block(front-23,.66,z+dz,1.1,1.3,1.75,paint);
+      for(let j=0;j<3;j++)pipe(front-21.6,.22+.39*j,z+dz,.5,.35,0x242227);
+    }
+  }
+  for(const side of [-1,1]){
+    block(0,-.06,side*137,126,.18,59,0x796a5d);
+    for(let i=-4;i<=4;i++){
+      const x=i*13.4,z=side*(128+(i%2)*3);
+      const paint=pick([0xab3927,0x296d89,0xb56f24,0x595452,0x983929]);
+      block(x,1.24,z,10.6,2.48,3.6,paint);
+      for(let k=-5;k<5;k++)block(x+k,1.25,z-1.84,.14,2.47,.18,oxide);
+      block(x,2.53,z,10.6,.14,3.7,0x9d8b79);
+      for(const dx of [-5,5])block(x+dx,1.25,z, .15,2.5,3.75,steel);
+    }
+    for(let i=-3;i<=3;i++){
+      const x=i*15,z=side*151;
+      block(x,.08,z,13,.04,.2,cream);
+      for(let k=0;k<3;k++){
+        const paint=pick([0x445b76,0xf0ddca,0xda5420,0x3a444d,0x8b2623]);
+        block(x-4+4*k,.68,z+3.8,2.1,1.2,4.9,paint);
+        block(x-4+4*k,1.5,z+3.5,1.85,.65,2.8,0x31475b);
+        block(x-4+4*k,1.86,z+3.5,1.9,.16,2.9,paint);
+      }
+    }
+    for(let k=-1;k<=1;k++){
+      const x=k*30,z=side*112;
+      pipe(x,5,z,.14,10,steel);
+      block(x,10,z,2.4,.25,.8,cream);
+    }
   }
   function factory(x,z,w,h,d,color){
     block(x,h/2,z,w,h,d,color);
@@ -328,12 +375,16 @@ export function buildIronworks(T,prototype){
 // Lazy creation keeps the additional meshes and textures out of ordinary races.
 export function trackSelector(game,T){
   const park=game.track,scene=game.scene,day=game.daylight;
+  const title=document.title,canvas=game.renderer?.domElement;
+  const originalLabel=canvas?.getAttribute("aria-label");
   const background=scene.background,fog=scene.fog,sun=day.sun.color.clone();
   let iron=null;
   return enabled=>{
     if(enabled===!!game.track.ironworks)return;
     if(enabled&&!iron)iron=buildIronworks(T,Object.getPrototypeOf(park));
     scene.remove(game.track.group);game.track=enabled?iron:park;scene.add(game.track.group);
+    document.title=enabled?"ROLLING START — Ironworks Speedway":title;
+    canvas?.setAttribute("aria-label",enabled?"Ironworks Speedway practice":originalLabel);
     scene.background=enabled?new T.Color(0xffc28c):background;
     scene.fog=enabled?new T.Fog(0xf8bd91,180,840):fog;
     if(enabled)day.sun.color.setHex(0xffdaa9);else day.sun.color.copy(sun);

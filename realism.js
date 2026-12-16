@@ -1,4 +1,4 @@
-import {trackSelector} from "./ironworks.js?v=1";
+import {trackSelector} from "./ironworks.js?v=2";
 import * as Drafting from "./drafting.js?v=1";
 import {installSeason} from "./season.js?v=4";
 // The upstream standalone game contains embedded assets and a compiled module.
