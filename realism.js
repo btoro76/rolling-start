@@ -1,6 +1,6 @@
-import {trackSelector} from "./ironworks.js?v=5";
+import {trackSelector} from "./ironworks.js?v=6";
 import * as Drafting from "./drafting.js?v=1";
-import {installSeason} from "./season.js?v=9";
+import {installSeason} from "./season.js?v=10";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [

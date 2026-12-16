@@ -1,4 +1,6 @@
-import {buildTour,tour} from "./tour.js?v=3";
+import {artwork} from "./surfaces.js?v=1";
+import {trackside} from "./trackside.js?v=1";
+import {buildTour,tour} from "./tour.js?v=4";
 // Ironworks Speedway. The same sampled frames drive the car, the mesh and the map.
 const PI=Math.PI, length=.65*1609.344;
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
@@ -43,7 +45,7 @@ export function oval(T,prototype){
 }
 
 export function buildIronworks(T,prototype){
-  const t=oval(T,prototype);
+  const t=oval(T,prototype),art=artwork(T,'iron');
   const {Vec,Mesh,Geometry,Attribute,Texture,Lit,Basic,Plane,Sphere,Box,Cylinder,Instances,Node,Color}=T;
   const {group}=t,front=t.samples[0].pos.x,half=t.totalLength/2;
   let seed=98442;
@@ -87,38 +89,16 @@ export function buildIronworks(T,prototype){
     const grad=g.createLinearGradient(0,0,0,h);
     for(const [stop,c] of [[0,'#175094'],[.47,'#438acf'],[.78,'#85b4dc'],[.94,'#ffd39a'],[1,'#ffad66']])grad.addColorStop(stop,c);
     tile(g,0,0,w,h,grad);
-    for(let i=0;i<110;i++){
-      const x=rand()*w,y=h*(.49+rand()*.47),b=22+rand()*85;
-      for(let j=0;j<11;j++){
-        g.beginPath();g.ellipse(x+j*b*.27,y+rand()*12,b*(.3+.6*rand()),5+rand()*15,0,0,2*PI);
-        g.fillStyle=j<4?'#ffc89a45':'#fff0d32c';g.fill();
-      }
-    }
+    art.clouds(g,w,h);
     const sun=g.createRadialGradient(2650,850,4,2650,850,390);
     sun.addColorStop(0,'#fffef3');sun.addColorStop(.045,'#fff8ce');sun.addColorStop(.06,'#ffe8a3bc');sun.addColorStop(1,'#ffbe5a00');
     tile(g,0,0,w,h,sun);
   });
   const dome=mesh(new Sphere(1280,64,24,0,PI*2,0,PI*.52),new Basic({map:sky,side:T.back,fog:false,depthWrite:false}));
   dome.position.y=-22;dome.renderOrder=3;
-  const ground=mesh(new Plane(2100,2100),new Lit({color:0x988570}));ground.rotation.x=-PI/2;ground.position.y=-.18;
+  const ground=mesh(new Plane(2100,2100),new Lit({color:0x988570,map:art.ground('sand')}));ground.rotation.x=-PI/2;ground.position.y=-.18;
   // Stained pale concrete, longitudinal slab seams, rubbered grooves and paint.
-  const road=texture(1024,1024,(g,w,h)=>{
-    tile(g,0,0,w,h,'#b3ada3');
-    for(let i=0;i<8;i++)for(let j=0;j<6;j++){
-      tile(g,i*128,j*h/6,128,h/6,'rgba(61,52,42,'+(.025+rand()*.08)+')');
-      tile(g,i*128,j*h/6,1.7,h/6,'#312f3255');tile(g,i*128,j*h/6,128,2,'#312f3255');
-    }
-    for(let i=0;i<52000;i++)tile(g,rand()*w,rand()*h,1+rand()*2,1+rand()*6,pick(['#312c2a1a','#fff8d928','#3a34330e']));
-    for(const groove of [280,507,739]){
-      for(let j=0;j<600;j++){
-        const x=groove+(rand()+rand()+rand()-1.5)*83;
-        tile(g,x,rand()*h-380,1+rand()*4,380+rand()*380,'#16192612');
-      }
-    }
-    for(const x of [367,654])for(let y=0;y<h;y+=256)tile(g,x,y+16,6,96,'#fdf5de');
-    tile(g,0,0,65,h,'#777471');tile(g,64,0,10,h,'#ffbd28');tile(g,78,0,4,h,'#fcd254');
-    tile(g,946,0,7,h,'#fff6e4');tile(g,955,0,69,h,'#8c8783');
-  });
+  const road=art.pavement();
   const pavement=new Lit({map:road});
   t.motionSurface(pavement,t.totalLength/31);
   all(r=>[at(r,-15.6),at(r,15.6)],31,pavement,true);
@@ -260,7 +240,15 @@ export function buildIronworks(T,prototype){
     }
   }
   function factory(x,z,w,h,d,color){
-    block(x,h/2,z,w,h,d,color);
+    block(x,h/2,z,w,h,d,color,0,'brick');
+    for(const side of [-1,1]){
+      block(x,h*.36,z+side*(d*.5+.3),w,.39,.42,steel);
+      block(x,h*.735,z+side*(d*.5+.3),w,.39,.42,cream);
+      for(let k=-w/2+3;k<w/2-1;k+=5){
+        block(x+k,h*.59,z+side*(d*.5+.34),.16,h*.31,.16,steel);
+        block(x+k,h*.59,z+side*(d*.5+.36),3,.15,.22,steel);
+      }
+    }
     block(x,h+.3,z,w+1.4,.7,d+1.4,steel);
     block(x,h*.88,z,w+.5,.45,d+.5,0xf2bb80);
     for(const side of [-1,1]){
@@ -291,20 +279,30 @@ export function buildIronworks(T,prototype){
     fill.addColorStop(0,'#eee0cfcc');fill.addColorStop(.48,'#dcbaa765');fill.addColorStop(1,'#b2a6a100');tile(g,0,0,w,h,fill);
   });
   const smokeMat=new Basic({map:smoke,transparent:true,depthWrite:false,side:T.double,forceSinglePass:true});
-  const plane=new Plane(1,1);
+  const smokeBatch=new Instances(new Plane(1,1),smokeMat,56);
+  smokeBatch.name='Steam plumes';group.add(smokeBatch);
   for(const [x,z,H] of [[mill-18,-118,90],[mill-22,-97,79],[mill-55,60,108],[mill-49,94,92],[mill-39,127,82],[mill,-8,73],[-75,269,83],[-83,-273,91]]){
     pipe(x,H/2,z,4.6,H,0x994330);
     for(let y=H-35;y<H-2;y+=12)pipe(x,y,z,4.68,5,0xecc195);
     for(let y=14;y<H;y+=14)pipe(x,y,z,5,.8,steel);
     pipe(x,H,z,5.05,1.25,0x352f37);
+    for(let j=0;j<6;j++)block(x+4.8*Math.cos(j*PI/3),H+1,z+4.8*Math.sin(j*PI/3),.6,.85,.6,0xff4517,0,'light');
     for(let k=0;k<7;k++){
-      const m=mesh(plane,smokeMat);
+      const m=new Node();
       m.rotation.y=PI*.38;m.position.set(x-2*k,H+3+k*3.7,z+2*k+k*k*.92);
       const size=15+5*k;m.scale.set(size*1.5,size,1);plumes.push([m,m.position.z]);
     }
   }
   let time=0;
-  t.updateScenery=dt=>{time+=dt;for(const [m,z] of plumes)m.position.z=z+1.2*Math.sin(time*.33+z*.09)};
+  t.updateScenery=(dt=0)=>{
+    time+=dt;
+    plumes.forEach(([m,z],i)=>{
+      m.position.z=z+1.2*Math.sin(time*.33+z*.09);
+      m.updateMatrix();smokeBatch.setMatrixAt(i,m.matrix);
+    });
+    smokeBatch.instanceMatrix.needsUpdate=true;
+  };
+  t.updateScenery();
   for(const z of [-78,32,112]){
     const x=mill+33;
     pipe(x,24,z,8,48,0x82372a);
@@ -366,10 +364,18 @@ export function buildIronworks(T,prototype){
   for(const side of [-1,1])block(front+14,9.8,side*1.6,.17,2,.17,steel);
   for(const [kind,list] of batches){
     const geometry=kind==='round'?new Cylinder(1,1,1,12):new Box(1,1,1);
-    const batch=new Instances(geometry,kind==='light'?new Basic():new Lit(),list.length);
+    const map=kind==='brick'?art.texture('brick',512,512,({rect,rand})=>{
+      rect(0,0,512,512,'#aa9a8b');
+      for(let j=0;j<48;j++)for(let i=-1;i<24;i++){
+        const c=220+Math.floor(rand()*35);
+        rect((i+.5*(j%2))*512/24,j*512/48,20.5,9.7,'rgb('+c+','+c+','+c+')');
+      }
+    }):null;
+    const batch=new Instances(geometry,kind==='light'?new Basic():new Lit({map}),list.length);
     list.forEach(([matrix,color],i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,color)});
     batch.castShadow=batch.receiveShadow=kind!=='light';group.add(batch);
   }
+  trackside(T,t,'iron',art);
   return t;
 }
 

@@ -94,7 +94,7 @@ function checkPace(t){
   }
 }
 
-function checkGolden(t){
+function checkClearance(t){
   // Compare oriented bounds to a moving, banked corridor every metre.
   const road=Array.from({length:Math.ceil(t.totalLength)},(_,i)=>t.sampleAt(i));
   const delta=new T.Vec();
@@ -123,6 +123,7 @@ function checkGolden(t){
       }
     }
   }
+  if(t.id!=='golden')return;
   assert(Number.isFinite(minMission)&&minMission>10,'Mission must be set back from the wall');
   console.log('Golden State trackside object clearance passed. Mission setback',minMission.toFixed(1),'m');
 }
@@ -134,10 +135,23 @@ for(const [id,course] of Object.entries(tour)){
   assert(Math.abs(t.totalLength-1609.344*course.miles)<.001);
   assert(t.sampleAt(-.1).pos.distanceTo(t.sampleAt(.1).pos)<.21);
   assert(t.group.children.filter(m=>m.name).length>=4);
+  for(const name of ['Starting grid','Turn chevrons','Circuit marquee','Grandstand','Catch fence']){
+    assert(t.group.getObjectByName(name),id+' missing '+name);
+  }
+  const ads=t.group.children.filter(m=>m.material.map?.name.startsWith(id+'-advert-'));
+  assert.equal(new Set(ads.map(m=>m.material.map)).size,id==='black'?5:4);
+  const wheel=t.group.getObjectByName('Observation wheel');
+  const before=wheel?.instanceMatrix.array.slice();
   t.updateScenery(1/60);
+  if(id==='silver'){
+    assert(wheel&&wheel.instanceMatrix.array.every(Number.isFinite));
+    assert.notDeepEqual(wheel.instanceMatrix.array,before);
+  }
+  checkClearance(t);
   for(const m of t.group.children){
     m.computeBoundingSphere?.();m.geometry.computeBoundingSphere();
     assert(Number.isFinite(m.geometry.boundingSphere.radius));
+    if(['stone','canopy'].includes(m.name))assert(m.geometry.boundingSphere.radius<1.2);
     if(m.isInstancedMesh)assert(Number.isFinite(m.boundingSphere.radius));
   }
   console.log(id,t.group.children.length,'batches',t.group.children.reduce((n,m)=>n+(m.count||1),0),'objects');
@@ -150,7 +164,6 @@ for(const [id,course] of Object.entries(tour)){
     if(id==='black')assert(r.pos.y-r.right.y*t.wallOffset>10.6);
   }
   if(id==='golden'){
-    checkGolden(t);
     assert(t.samples.some(r=>r.curvature>.009)&&t.samples.some(r=>r.curvature<-.009));
     assert(t.sampleAt(0).pos.y-t.sampleAt(420).pos.y>85);
   }

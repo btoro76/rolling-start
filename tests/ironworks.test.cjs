@@ -24,6 +24,14 @@ scene.add(park.group);
 const select=trackSelector(game,T);select(true);
 const track=game.track;
 assert(track.ironworks);assert.equal(scene.children.length,1);assert(track.group.children.length>=20);
+for(const name of ['Starting grid','Mill crane','Mill directory','Circuit marquee','Industrial billboard']){
+  assert(track.group.getObjectByName(name),name);
+}
+const steam=track.group.getObjectByName('Steam plumes');
+const initialSteam=steam.instanceMatrix.array.slice();
+track.updateScenery(1/60);
+assert(steam.instanceMatrix.array.every(Number.isFinite));
+assert.notDeepEqual(initialSteam,steam.instanceMatrix.array);
 for(const obj of track.group.children){
   obj.computeBoundingSphere?.();obj.geometry.computeBoundingSphere();
   assert(Number.isFinite(obj.geometry.boundingSphere.radius));
