@@ -156,7 +156,10 @@ export function installSettings(game,T,units,setLevel,getLevel){
   }
   function close(){
     dialog.close();
-    if(pit.open)pit.actions[2].focus();else previousFocus?.focus();
+    if(pit.open){
+      pit.showPage(mode()==='Touch'?2:mode()==='Controller'&&game.pad.connected?0:1);
+      pit.actions[2].focus();
+    }else previousFocus?.focus();
   }
   function focusRow(index){
     const row=body.children[index];
@@ -206,11 +209,12 @@ export function installSettings(game,T,units,setLevel,getLevel){
     const current=mode();
     if(current!==lastMode){
       lastMode=current;
+      if(game.practice&&game.lastRun.textContent.includes('RETRY'))game.lastRun.textContent='';
       if(dialog.open)render();
     }
-    const touch=mode()==='Touch';
+    const touch=current==='Touch';
     document.body.classList.toggle('touch-layout',touch);
-    document.body.classList.toggle('gamepad',mode()==='Controller'&&game.pad.connected);
+    document.body.classList.toggle('gamepad',current==='Controller'&&game.pad.connected);
     drive.show(touch&&active()&&!pit.open);
   }
   function clearGuide(){

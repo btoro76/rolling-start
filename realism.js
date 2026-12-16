@@ -1,4 +1,4 @@
-import {installSettings} from "./settings.js?v=1";
+import {installSettings} from "./settings.js?v=2";
 import {trackSelector} from "./ironworks.js?v=6";
 import * as Drafting from "./drafting.js?v=2";
 import {installSeason} from "./season.js?v=11";
@@ -185,6 +185,13 @@ class Zc{`],
   ['`+15s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +15s"', '`+${realLap(this.track)}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realLap(this.track)+"s"'],
   ['A.speed=88,A.syncTransform', 'A.speed=realMix(88,67),A.syncTransform'],
   ['this.currentLapTime>12)', 'this.currentLapTime>realMix(12,22))'],
+  // The pause help opens on the active device. Preserve the original credits.
+  ['["Title units","U"]]),', '["Title units","U"]]),RQ([["Steer","◀|▶"],["Throttle","Gas"],["Slow down","Brake"],["Camera","Cam"],["Shift down","−"],["Shift up","+"],["Pause","Ⅱ"],["Retry","Ⅱ|Retry"]]),'],
+  ['<button>Keyboard</button><button>Credits</button>', '<button>Keyboard</button><button>Touch</button><button>Credits</button>'],
+  ['this.showPage(document.body.classList.contains("gamepad")?0:1)', 'this.showPage(document.body.classList.contains("touch-layout")?2:document.body.classList.contains("gamepad")?0:1)'],
+  ['a=this.pad.connected?"R1":"S",M=A.s', 'a=this.setup?.mode()==="Touch"?"+":this.pad.connected?"R1":"S",M=A.s'],
+  ['this.lastRun.textContent=t+"  RETRY', 'this.lastRun.textContent=this.setup?.mode()==="Touch"?"Ⅱ  MENU  /  RETRY CORNER":t+"  RETRY'],
+  ['this.lastFrameTime=A,this.pause.open)return','this.lastFrameTime=A,this.pause.open||this.setup?.isOpen)return'],
   // Route inputs at the same fixed timestep as the original keyboard and gamepad.
   ['this.transmission=e,s.setAttribute','this.transmission=e,this.setup?.gear(e),s.setAttribute'],
   ['this.practice=A,this.completedRace=!1','this.practice=A,this.setup?.apply(),this.completedRace=!1'],

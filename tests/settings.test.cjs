@@ -47,3 +47,33 @@ for(const [name,scale] of Object.entries(pace)){
   assert(laps[19]<previous);previous=laps[19];
   console.log(name,'20th rival flying lap',previous.toFixed(3));
 }
+
+// Exercise the compiled input reader with two fingers on the touch deck,
+// and the same reader with a standard gamepad and a keyboard.
+const fs=require('node:fs'),vm=require('node:vm');
+const read=p=>fs.readFileSync(require('node:path').join(__dirname,'..',p),'utf8');
+let src=read('arcade.html').split('<script type="module">')[1].split('</script>')[0];
+const patch=read('realism.js');
+const edits=eval(patch.slice(patch.indexOf('const edits = ')+14,patch.indexOf('\n\nasync function load')).trim().replace(/;$/,''));
+for(const [a,b] of edits)src=src.replace(a,()=>b);
+const methods=src.slice(src.indexOf('get gas(){return this.setup'),src.indexOf('syncPlayerVisual(){'));
+const controls=read('settings.js').split('function touchControls')[1].split('export function installSettings')[0];
+const pad={children:[],classList:{toggle(){}}};
+const input=vm.runInNewContext(src.slice(src.indexOf('class zc{'),src.indexOf('const Wr=2.23694'))+
+  'class Input{'+methods+'}function touchControls'+controls+
+  'const g=new Input();g.pad=new zc();g.keys=new Set();g.setup={drive:touchControls(g)};g',
+  {v:(o,k,value)=>o[k]=value,document:{body:{append(){},classList:{toggle(){}}},createElement:()=>pad,addEventListener(){}},window:{addEventListener(){}}});
+input.setup.drive.show(true);
+const finger=(id,action)=>pad.onpointerdown({pointerId:id,preventDefault(){},target:{closest:()=>({dataset:{drive:action},setPointerCapture(){}})}});
+finger(1,'gas');finger(2,'left');
+assert(input.readInput().left&&input.gas===1);
+pad.onpointercancel({pointerId:2});assert(!input.readInput().left&&input.gas===1);
+finger(3,'up');assert(input.readInput().shiftUpPressed);assert(!input.readInput().shiftUpPressed);
+input.setup.drive.clear();assert.equal(input.gas,0);
+input.keys.add('ArrowRight');input.keys.add('KeyX');
+assert(input.readInput().right&&input.brake===1);
+input.keys.clear();
+input.pad.poll([{connected:true,index:0,mapping:'standard',axes:[-.75,0],
+  buttons:Array.from({length:16},(_,i)=>({pressed:i===7,value:i===7?1:0}))}]);
+assert(input.readInput().steerAxis<-.4&&input.gas===1);
+console.log('Simultaneous touch, pointer cancellation, manual shift, keyboard and simulated gamepad passed');

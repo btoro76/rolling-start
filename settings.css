@@ -20,6 +20,8 @@
 #season-home {grid-template-columns:1fr 1fr;gap:2.8cqw}
 #season-home button {font-size:4cqw;padding:2.8cqw 0}
 #season-home #season-continue {grid-column:1/-1;font-size:5cqw}
+.pit-info nav button {font-size:.74em}
+.touch-layout .pit-menu footer {display:none}
 .pit-actions {gap:.8em;justify-content:center}
 .pit-actions button {font-size:1.24em;margin:0!important}
 .pit-actions button:nth-child(3):after {content:'❯❯';letter-spacing:-.15em;color:var(--ice)}
@@ -50,7 +52,7 @@
 #race-settings nav {display:flex;gap:.65em;margin:1em 0 .7em}
 #race-settings button {flex:1;min-width:0;padding:.66em .17em;font-size:1.09em}
 #race-settings :focus-visible,#btn-settings:focus-visible,#season-home button:focus-visible {outline:2px solid var(--ice);outline-offset:3px}
-#race-settings section {display:grid;grid-template-rows:repeat(5,3.2em);align-content:start}
+#race-settings section {display:grid;height:16em;grid-auto-rows:1fr}
 .tune-row {display:grid;grid-template-columns:30% 1fr;gap:.55em;align-items:center;border-bottom:1px solid #91c5ff42;min-width:0}
 .tune-label {font:italic 900 1.1em/1.1 var(--display);text-transform:uppercase;letter-spacing:.025em}
 .tune-options,.tune-range {display:flex;gap:.45em;align-items:center;min-width:0}
@@ -91,8 +93,8 @@
 .touch-drive #lap-board {max-height:40%;overflow:hidden}
 @media(max-aspect-ratio:1/1){
   #race-settings {width:94vw;font-size:clamp(13px,3.55vw,18px)}
-  #race-settings section {grid-template-rows:repeat(5,5.1em)}
-  .tune-row {grid-template-columns:1fr;gap:0;padding:.3em 0 .5em}
+  #race-settings section {height:25.5em}
+  .tune-row {grid-template-columns:1fr;gap:.25em;align-content:center;padding:.3em 0 .5em}
   #race-settings .tune-options button {font-size:.88em}
   #race-settings .tune-options {gap:.33em}
   .line-key {flex-wrap:wrap;justify-content:flex-start;gap:.45em .95em}
@@ -107,10 +109,21 @@
   #race-settings header {padding:.45em}
   #race-settings h2 {font-size:1.55em}
   #race-settings nav {margin:.6em 0 .4em}
-  #race-settings section {grid-template-rows:repeat(5,2.85em)}
+  #race-settings section {height:14.25em}
   #race-settings button {padding:.5em 0}
   #race-settings footer {padding-block:.45em .6em}
   #tune-help {min-height:3.85em;gap:.25em}
   #race-settings #setup-done {font-size:1em}
   .pit-actions button {font-size:1em}
+}
+
+@media(max-width:460px) {
+  #race-settings .tune-options button[data-choice=Keyboard],#race-settings .tune-options button[data-choice=Controller] {font-size:.75em;min-height:2.75em}
+  .pit-info nav button {font-size:.67em}
+  #season-home button {font-size:3.65cqw}
+}
+@media(max-height:650px) and (max-aspect-ratio:1/1){
+  #race-settings {font-size:clamp(11px,2.15vh,14px)}
+  #race-settings header {padding:.5em}
+  #race-settings nav {margin:.8em 0 .5em}
 }
