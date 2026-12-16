@@ -23,10 +23,10 @@ function ironDriftSpeed(sample,lateral,gas){
 }
 // Silver State has two linked corners on the return leg. The first pair
 // is faster. Blend the extra load in by arc length and local curvature.
-function silverLoad(track,e){
+function silverLoad(track,e,level){
   const lap=e.s/track.totalLength,k=Math.abs(e.curvature);
   const back=JA(lap,.625,.68)*(1-JA(lap,.87,.915));
-  return (.29+.71*back)*(.70*JA(k,.0029,.0057)+.30*JA(k,.0057,.0085));
+  return Ds(.29+.32*level,1,back)*(.70*JA(k,.0029,.0057)+.30*JA(k,.0057,.0085));
 }
 // A brake tap alone earns nothing. The rear must actually step out into
 // the corner. Too little yaw or too much sideways travel still scrubs speed.
@@ -127,13 +127,19 @@ class Zc{`],
   ['*(1-JA(X,s.roadHalfWidth-2,s.roadHalfWidth));return this.advance', '*(s.ironworks&&this.lateral>0?1:1-JA(X,s.roadHalfWidth-2,s.roadHalfWidth));return this.advance'],
   ['this.gear===4?yB[this.transmission]/3.6:bc[this.gear]', 'this.gear===4?(this.blackwater?blackTop:yB[this.transmission]/3.6):bc[this.gear]'],
   ['resetForRollingStart(A,t){this.crash.reset()', 'resetForRollingStart(A,t){this.blackwater=A.id==="black";this.crash.reset()'],
-  ['q=V*Math.max(0,this.speed-81.25)*2.15', `silver=s.id==="silver"?silverLoad(s,e):0,
-    slide=silver?silverSlide(this,e,F):0,
+  // Scale down drift assistance above 55%. At high throttle, rear slip
+  // consumes lateral grip and reduces the arcade steering correction.
+  ['q=V*Math.max(0,this.speed-81.25)*2.15', `silverLevel=s.id==="silver"?JA(realism,.55,.90):0,
+    silver=s.id==="silver"?silverLoad(s,e,silverLevel):0,
+    power=silver?JA(g,.8,1):0,
+    wheelspin=power?JA(silver,.04,.49)*silverLevel*power*this.rearSlip*JA(this.speed,64,78):0,
+    slide=silver?silverSlide(this,e,F)*(1-silverLevel*(.20+.30*power)):0,
     push=silver*g*g*(1-slide)*JA(this.speed,68,81),
-    q=V*Math.max(0,this.speed-(s.ironworks?ironDriftSpeed(e,this.lateral,g):81.25+slide*7))*2.15`],
+    q=V*Math.max(0,this.speed-(s.ironworks?ironDriftSpeed(e,this.lateral,g):81.25+slide*(7-3*silverLevel)))*2.15`],
+  // The manual gearbox retains its extra top speed on the straights.
   ['cA=_*8.8*(1-T)', `cA=s.id==="black"?blackScrub(e):Math.max(
     _*(8.8*(1-T)*(1-realism)+(s.ironworks?Nt((7-this.lateral)*.32,0,5.5):0)),
-    silver*(9+5*g*g)*(1-.93*slide))`],
+    silver*((9+5*g*g)*(1-.93*slide)+silverLevel*Math.max(0,LA-yB.AT/3.6)))`],
   // Less steering authority under power when the front tires are overloaded.
   ['const vA=this.steerInput*W*20.5','const vA=this.steerInput*W*20.5*(1-.16*push)'],
   ['this.gear===4?1.25:1.7*z','this.gear===4?(this.blackwater?2:1.25):1.7*z'],
@@ -146,12 +152,12 @@ class Zc{`],
   ['this.lateralVel=Pt(this.lateralVel,u,$,A),this.lateral+=this.lateralVel*A', `if(i||realism===0)this.lateralVel=Pt(this.lateralVel,u,$,A);else{
     const arcadeVelocity=Pt(this.lateralVel,u,$,A);
     const grip=realGrip(e)*raceGrip(this.raceWear)*Math.sqrt(Math.max(.18,1-(.78*w)**2-(.22*g)**2))*(1-.38*this.rearSlip*(1-slide))
-      *(1-.39*push);
+      *(1-.39*push)*(1-.19*wheelspin);
     const roadDemand=realCurveDemand(e)*this.speed*this.speed+Math.sin(e.bank)*9.81;
     const steer=this.steerInput/(1+Math.max(0,this.speed-25)*.003);
     const tyre=Nt(steer*grip*1.36-this.lateralVel*1.35,-grip,grip);
     const simVelocity=Nt(this.lateralVel+(tyre-roadDemand)*A,-32,32);
-    this.lateralVel=realMix(arcadeVelocity,simVelocity);
+    this.lateralVel=Ds(arcadeVelocity,simVelocity,realism+(1-realism)*wheelspin);
     this.speed=Math.max(0,this.speed-realism*Math.max(0,Math.abs(roadDemand)-grip)*.24*A);
   }this.lateral+=this.lateralVel*A`],
   ['this.speed*=1-Nt(.07+iA*.011,.07,.36)', 'this.speed*=1-Nt(realMix(.07,.12)+iA*realMix(.011,.016),realMix(.07,.12),realMix(.36,.58))'],

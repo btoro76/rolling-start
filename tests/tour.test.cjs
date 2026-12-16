@@ -24,19 +24,20 @@ scene.add(park.group);
 const {tour}=require('../tour.js'),select=trackSelector(game,T);
 // Compare flying laps with the same line and steering controller. A brief brake
 // tap starts the drift, with a 4-3-4 shift for manual. Never force a slip state.
-function hotLap(t,level,transmission,drift){
+function hotLap(t,level,transmission,drift,throttle=1){
   setLevel(level);
   const p=new Zc(),dt=1/120,black=t.id==='black',line=black?0:-6;
   p.resetForRollingStart(t,transmission);
   p.s=p.totalDistance=0;p.lateral=line;p.speed=64;p.gear=4;
   let time=0,last=0,lap=0,hits=0,slide=0,wide=0;
-  const turns=[[],[]],straight=[];
+  const turns=[[],[]],straight=[],firstPair=[[],[]];
   while(lap<2&&time<105){
     const s=p.s,r=t.sampleAt(s+13);
     const demand=r.curvature*.30*p.speed**2+Math.sin(r.bank)*9.81;
     const steer=demand/(15.2*1.1)-(p.lateral-line)*.17-p.lateralVel*.19;
-    const tap=drift&&s>=1210&&s<1217;
-    const event=p.update(dt,{steerAxis:Math.min(1,Math.max(-1,steer)),gasAmount:1,
+    const tap=drift&&((s>=260&&s<267)||(s>=1210&&s<1217));
+    const inCorner=(s>280&&s<610)||(s>1220&&s<1540);
+    const event=p.update(dt,{steerAxis:Math.min(1,Math.max(-1,steer)),gasAmount:inCorner?throttle:1,
       brakeAmount:tap?.55:0,selectedGear:tap?3:4},t,false,0);
     time+=dt;
     if(lap){
@@ -45,6 +46,8 @@ function hotLap(t,level,transmission,drift){
       if(black){
         if(s>=1870&&s<=1990)straight.push(mph);
         if(Math.abs(t.sampleAt(s).curvature)>=.00235)turns[s<t.checkpointS?0:1].push(mph);
+      }else if(s>=310&&s<665){
+        firstPair[s<480?0:1].push(mph);
       }else if(s>=1210&&s<1570){
         if(p.isDrifting)slide+=dt;
         wide=Math.max(wide,p.lateral-line);
@@ -59,13 +62,23 @@ function hotLap(t,level,transmission,drift){
   }
   assert.equal(lap,2);assert.equal(hits,0);
   assert(turns.every(samples=>samples.length>70));
-  return {time,slide,wide,turns,straight};
+  return {time,slide,wide,turns,straight,firstPair};
 }
 function checkPace(t){
-  for(const level of [0,.65,1])for(const gear of ['AT','MT']){
+  for(const level of [0,.65,.85,1])for(const gear of ['AT','MT']){
     const flat=hotLap(t,level,gear,false);
     if(t.id==='silver'){
-      const drift=hotLap(t,level,gear,true);
+      const drift=hotLap(t,level,gear,true,level>=.85?.8:1);
+      if(level>=.85){
+        const pinned=hotLap(t,level,gear,true);
+        const minimums=[...pinned.firstPair,...pinned.turns].map(values=>Math.min(...values));
+        assert(pinned.slide>2,'Full-power comparison must actually be drifting');
+        assert(minimums.every((v,i)=>v<[196,193,191,180][i]),'Full throttle must cost speed in all four bends');
+        assert(pinned.wide>drift.wide+3,'Pinned drift must carry the car further outside');
+        assert(pinned.time>drift.time+.15,'Feathering should beat a pinned slide');
+        console.log('Silver State',level,gear,'pinned drift mph',minimums.map(v=>v.toFixed(1)),
+          'outward deviation, pinned / feathered (m)',pinned.wide.toFixed(2),drift.wide.toFixed(2));
+      }
       assert.equal(flat.slide,0);assert(drift.slide>2);
       assert(flat.time-drift.time>.2,'A controlled slide should beat a flat run');
       for(let i=0;i<2;i++)assert(Math.min(...drift.turns[i])>Math.min(...flat.turns[i])+5);
