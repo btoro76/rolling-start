@@ -11,12 +11,11 @@
   margin-top:3.9cqw; padding:0 4cqw; width:100%; height:11.8cqw;
   display:flex; align-items:center; gap:2cqw; font-size:4.6cqw; border-width:max(1px,.42cqw);
 }
-#btn-settings kbd {color:var(--gold); font-size:.76em}
 #setup-summary {margin-left:auto; color:var(--ice); font:900 2.85cqw/1 var(--sans); letter-spacing:0}
 .game-mode-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.game-mode-row .start-btn {padding:0 1cqw;white-space:nowrap;gap:1.6cqw;font-size:4.25cqw}
-.game-mode-row .start-btn kbd {position:static;transform:none;flex:none;font-size:2.35cqw;padding:.45em .5em}
-.game-mode-row .season-button kbd {background:#0716388a}
+.game-mode-row .start-btn {padding:0 1cqw;white-space:nowrap;gap:.8cqw;font-size:5cqw}
+.game-mode-row .season-button {flex-direction:column;text-shadow:0 .08em #04132f}
+#season-subtitle {font:800 2.38cqw/1.1 var(--sans);text-transform:none;color:var(--ice);letter-spacing:0}
 #season-home {grid-template-columns:1fr 1fr;gap:2.8cqw}
 #season-home button {font-size:4cqw;padding:2.8cqw 0}
 #season-home #season-continue {grid-column:1/-1;font-size:5cqw}
@@ -48,7 +47,7 @@
 }
 #race-settings h2 {font:italic 900 2em/1 var(--display);text-transform:uppercase;letter-spacing:.045em;text-shadow:0 3px #03113c}
 #race-settings .checker {transform:skew(-10deg)}
-#race-settings nav,#race-settings section,#tune-help,#race-settings footer {padding-inline:4%}
+#race-settings nav,#race-settings section,#race-settings footer {padding-inline:4%}
 #race-settings nav {display:flex;gap:.65em;margin:1em 0 .7em}
 #race-settings button {flex:1;min-width:0;padding:.66em .17em;font-size:1.09em}
 #race-settings :focus-visible,#btn-settings:focus-visible,#season-home button:focus-visible {outline:2px solid var(--ice);outline-offset:3px}
@@ -63,16 +62,12 @@
   background:linear-gradient(90deg,#ffe526 var(--amount),#58759c var(--amount)) left center/100% .45em no-repeat}
 .tune-range input::-webkit-slider-thumb {appearance:none;width:1.1em;height:1.2em;border-radius:2px;transform:skew(-10deg);background:#ffdc15;border:2px solid white;box-shadow:0 2px #c36112}
 .tune-range input::-moz-range-thumb {background:#ffdc15;border:2px solid white;border-radius:2px;transform:skew(-10deg)}
-#tune-help {display:grid;align-content:center;gap:.7em;min-height:5.25em;font-size:.78em;line-height:1.3;color:#bfd8ff}
-.line-key {display:flex;align-items:center;justify-content:space-between;gap:.4em;color:white}
-.line-key span:before {content:'';display:inline-block;margin-right:.4em;width:1.35em;height:.76em;transform:skew(-13deg);background:var(--cue)}
-#race-settings footer {display:flex;justify-content:space-between;align-items:center;gap:.8em;background:#030d27;padding-block:.65em .85em;border-top:1px solid #42618a}
-#race-settings small {color:#c9e1ff;font-size:.73em}
+#race-settings footer {display:flex;justify-content:flex-end;align-items:center;gap:.8em;background:#030d27;padding-block:.65em .85em;border-top:1px solid #42618a}
 #race-settings #setup-done {flex:none;width:27%;font-size:1.2em;padding:.45em}
 #line-cue {position:absolute;left:50%;top:31%;transform:translateX(-50%) skew(-10deg);border-left:.55em solid var(--cue);border-right:.55em solid var(--cue);
   padding:.34em 1em;color:var(--cue);background:#041337ea;box-shadow:0 .12em #01051a88;font:italic 900 clamp(14px,2.7vmin,26px)/1 var(--display);letter-spacing:.055em;text-transform:uppercase}
 #hud:has(.callout-banner:not(.hidden)) #line-cue {top:34%}
-.touch-layout .title-controls,.touch-layout #title-screen kbd {display:none!important}
+.touch-layout .title-controls {display:none!important}
 .touch-layout #title-screen {--footer:3vh}
 #drive-pad {position:fixed;inset:0;pointer-events:none;z-index:15;--btn:min(16vw,16vh,104px);--side:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));--base:max(5vh,env(safe-area-inset-bottom))}
 #drive-pad button {position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;
@@ -97,8 +92,6 @@
   .tune-row {grid-template-columns:1fr;gap:.25em;align-content:center;padding:.3em 0 .5em}
   #race-settings .tune-options button {font-size:.88em}
   #race-settings .tune-options {gap:.33em}
-  .line-key {flex-wrap:wrap;justify-content:flex-start;gap:.45em .95em}
-  #tune-help {padding-block:1em}
   .touch-drive .race-instruments {bottom:118%;right:50%;transform:translateX(50%)}
   .touch-drive .hud-tach-panel {width:24vw}
   .touch-drive .hud-bottom {padding-bottom:3.5vh}
@@ -112,7 +105,6 @@
   #race-settings section {height:14.25em}
   #race-settings button {padding:.5em 0}
   #race-settings footer {padding-block:.45em .6em}
-  #tune-help {min-height:3.85em;gap:.25em}
   #race-settings #setup-done {font-size:1em}
   .pit-actions button {font-size:1em}
 }
@@ -126,4 +118,77 @@
   #race-settings {font-size:clamp(11px,2.15vh,14px)}
   #race-settings header {padding:.5em}
   #race-settings nav {margin:.8em 0 .5em}
+}
+
+@font-face {
+  font-family:"Barlow Condensed";
+  src:url("./fonts/barlow-condensed-bold-italic.woff") format("woff");
+  font-style:italic;font-weight:700;font-display:swap;
+}
+/* A single stack keeps touch, keyboard and controller order identical. */
+#season-screen.track-picker {
+  background:linear-gradient(105deg,#041337c4,#071c42a6),radial-gradient(ellipse,#15416a44,#020c2ee6);
+  backdrop-filter:blur(4px);
+}
+.track-picker .season-menu-card {
+  width:min(89vw,95dvh,764px);
+  --card-face:"Barlow Condensed",Impact,"Arial Narrow",sans-serif;
+}
+.track-picker .results-title {font:italic 700 3.35cqw/1 var(--card-face);letter-spacing:.08em}
+.track-picker #mode-heading {
+  font:italic 700 8.2cqw/1 var(--card-face);letter-spacing:-.025em;
+  margin:.4cqw 0 1.8cqw;text-shadow:0 .43cqw #ad3707,0 .85cqw #050d28;
+}
+.track-picker #season-menu-status {display:none}
+#practice-tracks {gap:1.95cqw}
+#practice-parkway {--art:url("./tracks/parkway.webp");--base:#124f99;--stripe:#52e6ff}
+#practice-iron {--art:url("./tracks/iron.webp");--base:#982b0d;--stripe:#ffae32}
+#practice-golden {--art:url("./tracks/golden.webp");--base:#006576;--stripe:#ffdd39}
+#practice-silver {--art:url("./tracks/silver.webp");--base:#702273;--stripe:#ff79da}
+#practice-black {--art:url("./tracks/black.webp");--base:#135b4b;--stripe:#abf26e}
+#practice-tracks button {
+  transform:skewX(-9deg);border:max(1px,.25cqw) solid #cfe6ff;
+  border-radius:.85cqw;box-shadow:0 .65cqw #030d28,0 1.25cqw 1.6cqw #0006;
+  transition:transform .12s,filter .12s;
+}
+#practice-tracks .track-choice {
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.9cqw;
+  padding:0 3.2cqw;height:13.9cqw;border-left:1.3cqw solid var(--stripe);
+  background:linear-gradient(104deg,#050f2ca3,transparent 54%),repeating-linear-gradient(112deg,#fff0 0 1.65cqw,#fff1 1.65cqw 2.6cqw),var(--base);
+  white-space:nowrap;text-shadow:0 .27cqw #021436,0 .4cqw .9cqw #010c2acc;
+}
+.track-choice:before {
+  content:"";position:absolute;inset:0 -2% 0 36%;z-index:-1;
+  transform:skewX(9deg);opacity:.86;
+  background:linear-gradient(90deg,var(--base),transparent 48%,transparent 83%,#0715387a),var(--art) center 46%/cover no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 34%);
+}
+.track-choice:after {
+  content:"";position:absolute;right:2.5cqw;width:2cqw;height:2cqw;
+  border:solid white;border-width:.78cqw .78cqw 0 0;
+  transform:rotate(45deg);filter:drop-shadow(.3cqw .3cqw .35cqw #03091f);
+}
+.track-choice strong {font:italic 700 5.15cqw/1 var(--card-face);letter-spacing:-.018em;transform:skewX(7deg)}
+#practice-black strong {font-size:4.56cqw}
+.track-choice small {display:flex;align-items:center;gap:1.6cqw;font:italic 700 3.12cqw/1 var(--card-face);letter-spacing:.025em}
+.track-choice b {
+  background:var(--stripe);color:#061635;padding:.34cqw 1.25cqw .42cqw;
+  text-shadow:none;font:inherit;box-shadow:0 .26cqw #040e29;
+}
+#practice-tracks #practice-back {font:italic 700 3.6cqw/1 var(--card-face);padding:1.55cqw;background:linear-gradient(#254782,#0a1a48)}
+#practice-tracks button:is(:focus-visible,:hover,:focus) {
+  outline:max(2px,.42cqw) solid var(--gold);outline-offset:.21cqw;
+  filter:brightness(1.16);transform:skewX(-9deg) scale(1.022);
+}
+#practice-tracks button:active {transform:skewX(-9deg) translateY(.5cqw)}
+@media(max-aspect-ratio: 4/5) {
+  .track-picker #mode-heading {font-size:11cqw;margin:1.5cqw 0 4cqw}
+  .track-picker .results-title {font-size:4.6cqw}
+  #practice-tracks {gap:3cqw}
+  #practice-tracks .track-choice {height:18cqw;gap:1.45cqw}
+  .track-choice strong {font-size:5.85cqw}
+  #practice-black strong {font-size:5.05cqw}
+  .track-choice small {font-size:3.65cqw}
+  #practice-tracks #practice-back {font-size:4.75cqw;padding:2.8cqw}
 }

@@ -1,7 +1,7 @@
-import {installSettings} from "./settings.js?v=2";
+import {installSettings} from "./settings.js?v=3";
 import {trackSelector} from "./ironworks.js?v=6";
 import * as Drafting from "./drafting.js?v=2";
-import {installSeason} from "./season.js?v=11";
+import {installSeason} from "./season.js?v=12";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -11,9 +11,6 @@ const slipstream=globalThis.RollingDraft;
 let realism=0;
 try{realism=Nt(Number(localStorage.getItem("rollingstart.realism"))||0,0,1)}catch{}
 const realMix=(arcade,sim)=>Ds(arcade,sim,realism);
-const realStart=track=>track.id==="golden"?52+Math.round(10*realism):track.ironworks?32+Math.round(10*realism):45+Math.round(15*realism);
-const realCheckpoint=track=>track.id==="golden"?15+Math.round(3*realism):track.ironworks?8+Math.round(3*realism):12+Math.round(5*realism);
-const realLap=track=>track.id==="golden"?17+Math.round(3*realism):track.ironworks?10+Math.round(4*realism):15+Math.round(6*realism);
 // On Ironworks the shorter low line scrubs speed sooner in a drift.
 // Ease into the change with banking, and cap the outside benefit before the wall.
 function ironDriftSpeed(sample,lateral,gas){
@@ -179,10 +176,20 @@ class Zc{`],
   ['Array.isArray(s)&&s.length===16&&s.every((i,a)=>Number.isFinite(i)', 'Array.isArray(s)&&s.length===2*t&&s.every((i,a)=>Number.isFinite(i)'],
   ['const s=!A&&this.splits.length===16&&(!this.best.length||this.splits[15]<this.best[15])','const last=this.rows.length*2-1,s=!A&&last>=7&&this.splits.length===last+1&&(!this.best.length||this.splits[last]<this.best[last])'],
   ['this.best.length?Gr(this.best[15]):','this.best.length?Gr(this.best[last]):'],
-  ['this.raceTimer=45,this.totalRaceTime=0', 'this.raceTimer=realStart(this.track),this.totalRaceTime=0'],
-  ['this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +12s"', 'this.raceTimer+=realCheckpoint(this.track);const o=c!==null?`+${realCheckpoint(this.track)}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realCheckpoint(this.track)+"s"'],
-  ['this.raceTimer+=15;const o=', 'this.raceTimer+=realLap(this.track);const o='],
-  ['`+15s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +15s"', '`+${realLap(this.track)}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realLap(this.track)+"s"'],
+  // One elapsed clock for races, qualifying and practice. Keep halfway
+  // splits for personal records without stopping play or triggering a banner.
+  ["v(this,\"raceTimer\",45);", ""],
+  ["this.raceTimer=45,this.totalRaceTime=0", "this.totalRaceTime=0"],
+  ["this.raceTimer,this.currentLapTime", "this.totalRaceTime,this.currentLapTime"],
+  ["yQ(this.timerEl,e.toFixed(2)),this.timerEl.classList.toggle(\"low-time\",e<=10)", "yQ(this.timerEl,Gr(e))"],
+  ["timeLeft:this.raceTimer,", ""],
+  ["timeLeft:g,", ""],
+  ["&&g>4)return this.closing", ")return this.closing"],
+  ["||g<=3.5&&!w", ""],
+  ["g.checkpointReached){const c=this.timing.split(this.totalRaceTime);this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:\"TIME EXTENSION  +12s\";this.hud.showCallout(\"CHECKPOINT!\",o,1350,c!==null&&c<=0?\"flash-fast\":\"flash\"),this.audio.playCheckpointJingle()}", "g.checkpointReached)this.timing.split(this.totalRaceTime);"],
+  ["this.raceTimer+=15;const o=", "const o="],
+  ["Y=c!==null?`+15s  ·  ${zQ(c)} VS BEST`:\"TIME EXTENSION  +15s\"", "Y=c!==null?`${zQ(c)} VS BEST`:\"\""],
+  [",this.audio.playCheckpointJingle()}}this.raceTimer<=0&&this.phase===\"racing\"&&(this.raceTimer=0,this.finishRace(!0))", "}}"],
   ['A.speed=88,A.syncTransform', 'A.speed=realMix(88,67),A.syncTransform'],
   ['this.currentLapTime>12)', 'this.currentLapTime>realMix(12,22))'],
   // The pause help opens on the active device. Preserve the original credits.
@@ -207,7 +214,7 @@ class Zc{`],
   ['if(this.phase==="racing"){const s=this.player.crash.flying', 'if(this.phase==="racing"){this.raceResults?.beforeStep();const s=this.player.crash.flying'],
   ['this.practice?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update', '(this.practice||this.season?.qualifying)?{draftFactor:0,playerCollisionIntensity:0}:this.aiPack.update'],
   ['this.draft=M.draftFactor,this.currentLapTime+=A', 'if(this.player.draftRun&&(g.wallHitIntensity>0||M.playerCollisionIntensity>0))slipstream.reset(this.player.draftRun);this.draft=M.draftFactor,this.currentLapTime+=A'],
-  ['this.practice||(this.raceTimer-=A,this.totalRaceTime+=A)', 'this.practice||((this.season?.qualifying?this.raceTimer+=A:this.raceTimer-=A),this.totalRaceTime+=A),this.raceResults?.afterStep(A,this.totalRaceTime)'],
+  ['this.practice||(this.raceTimer-=A,this.totalRaceTime+=A)', 'this.practice||(this.totalRaceTime+=A),this.raceResults?.afterStep(A,this.totalRaceTime)'],
   ['this.audio.announce("Green flag! And we’re off!")', 'this.audio.announce("Green flag! And we’re off!"),this.season?.green()'],
   ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
   ['this.practice?[]:this.aiPack.cars', '(this.practice||this.season?.qualifying)?[]:this.aiPack.cars'],
@@ -216,7 +223,10 @@ class Zc{`],
   ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
   ['if(this.phase==="title"||this.phase==="finished"){if(this.phase==="title")A.pressed', 'if(this.phase==="title"||this.phase==="finished"){if(this.season?.menuPad(A))return;if(this.phase==="title")A.pressed'],
   ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
-  ['document.querySelectorAll(".start-btn kbd")', 'document.querySelectorAll(".start-btn:not(.season-button) kbd")'],
+  // Settings owns the units selector. Shortcuts still work without button keycaps.
+  [",document.getElementById(\"unit-toggle\").setAttribute(\"aria-pressed\",String(A===\"KM/H\"))", ""],
+  ["const a=document.getElementById(\"unit-toggle\");a.onclick=e=>{e.detail>0&&a.blur(),!(e.target instanceof HTMLSpanElement&&e.target.textContent===yi())&&this.switchUnits()};", ""],
+  ["document.querySelectorAll(\".start-btn kbd\").forEach(e=>e.textContent=A.connected?\"✕\":\"Enter ↵\"),", ""],
   ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));v(this,"draftEl",document.getElementById("draft-meter"));'],
   ['Ni(this.transModeEl,A.transmission),this.needle.style.transform', 'Ni(this.transModeEl,A.transmission),slipstream.render(this.draftEl,A.draftRun),this.gripEl.classList.toggle("hidden",!A.raceWear),A.raceWear&&Ni(this.gripEl,"GRIP "+Math.round(100*raceGrip(A.raceWear))+"%"),this.needle.style.transform'],
   ['new Jl;', `const realismGame=new Jl;

@@ -23,11 +23,11 @@ Run `node tests/settings.test.cjs` to check saved settings, line continuity, dri
 
 Serve this fork from a static HTTP server (for example, `python -m http.server 8000` from the repository root). Adjust **Realism** in **Settings → Racing** before starting a race or practice run.
 
-- **0%:** arcade handling and race timing, with the strongest slingshot.
+- **0%:** arcade handling, with the strongest slingshot.
 - **50%:** a mix of arcade and grip-limited handling, with more measured acceleration, braking and drafting.
 - **100%:** speed-sensitive steering, lateral tire grip and cornering demand, longer braking distances, less drift assistance, stronger wall penalties and competitive opponents with the same draft and slingshot limits as you. The gap-based pace adjustment fades out as realism increases. Starting at 25% realism, the slowest rivals receive a progressive pace increase, reducing the base-speed spread by approximately 30% at 25% and 65% at 100%. Below 25%, the original speed spread is preserved.
 
-The clock is adjusted for longer laps and personal records are kept separately for each realism setting. This is a tunable racing model, not a measured vehicle simulator. Start around 25–50% and increase as desired.
+Race time counts up from the green flag. Finish every lap at your own pace. Personal records are kept separately for each realism setting. This is a tunable racing model, not a measured vehicle simulator. Start around 25–50% and increase as desired.
 
 Run the physics regression tests with `node tests/realism.test.cjs`. The upstream bundle remains in `arcade.html`; `realism.js` applies checked modifications to its compiled game module and the title-screen controls live in `index.html`.
 
@@ -49,7 +49,7 @@ At 25% realism and higher, both Quick Race and championship races use progressiv
 
 ## Track practice
 
-Select **Season → Track practice** for five solo circuits. Silver State and Blackwater are currently exclusive to practice. They use the transmission and realism selected on the title screen, keep separate personal records and leave the championship unchanged.
+Select **Season → Track practice** for five solo circuits. All five use your current settings, keep practice records separate from races and leave the championship unchanged.
 
 | Track | Distance | Laps | What to look for |
 | --- | ---: | ---: | --- |
@@ -57,7 +57,7 @@ Select **Season → Track practice** for five solo circuits. Silver State and Bl
 | Silver State Speedway | 1.10 mi | 8 | Drive through the neon rock arch. Tap the brake as you turn into Turn 3 and balance a shallow drift through Turn 4. Above 55% realism the slide gets progressively less forgiving. Ease off the throttle through the apex, especially in Turn 4, and squeeze back on as you straighten up. |
 | Blackwater Superspeedway | 2.10 mi | 4 | Pass the giant gator and use the long bayou causeway to reach 205 mph in fourth gear. The banked turns run around 190–200 mph in clean air. |
 
-Run `node tests/tour.test.cjs` for the track geometry, timing records and solo driving simulations. Run `node tests/season.test.mjs` to check selection, retry, season saves and race eligibility.
+Run `node tests/quick-race.test.cjs` for full Silver State and Blackwater races with delayed starts. Run `node tests/tour.test.cjs` for the track geometry, timing records and solo driving simulations. Run `node tests/season.test.mjs` to check selection, retry, season saves and race eligibility.
 
 ## Ironworks Speedway
 
@@ -68,9 +68,9 @@ Run `node tests/ironworks.test.cjs` to check the generated track, scene switchin
 ## Season mode
 - Select **Season** (keyboard Q or controller L1) for a five-race championship. Round 2 is at Ironworks Speedway and Round 3 is at Golden State Raceway. Rounds 1, 4 and 5 are at 360 Parkway. Previously earned grids stay at the track where you qualified.
 - Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
-- Golden State runs five laps, Ironworks runs 12 and Parkway runs eight. First place earns 40 points, second earns 39, down to one point for 40th; a player time-out earns zero. Season standings use total points, then wins and best finishes to break ties.
+- Golden State runs five laps, Ironworks runs 12 and Parkway runs eight. First place earns 40 points, second earns 39, down to one point for 40th. Season standings use total points, then wins and best finishes to break ties.
 - Your qualifying grid and completed race results are saved locally. The dedicated Season menu offers the next qualifier/race, championship and past race results, solo track practice, drift practice, and a confirmed restart. Changing settings preserves your points and any starting grid already earned.
-- **Quick Race** offers 360 Parkway, Ironworks and Golden State. Drift practice stays at 360 Parkway.
+- **Quick Race** offers 40-car races on all five tracks, including Silver State (8 laps) and Blackwater (4 laps). Drift practice stays at 360 Parkway.
 - Race results show all 40 drivers by elapsed finish time, opening on the page containing your finishing position. Opponents still racing when you finish are simulated to the line. Older saved races retain positions but do not have finish times.
 - Run `node tests/season.test.mjs` for state, scoring, save/resume and grid-placement tests. Run `node tests/golden-race.test.cjs` for Golden State qualifying and a 40-car race.
 
@@ -80,7 +80,7 @@ Open the game in a browser.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** to race.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
-3. Keep an eye on the clock. Checkpoints give you more time. On your first lap, try slowing to around **170 mph (274 km/h)** before the final bend and taking a clean line.
+3. At 360 Parkway, try slowing to around **170 mph (274 km/h)** before the final bend and taking a clean line.
 4. Once you know the corner, try carrying **180–190 mph (290–306 km/h)** through it in a drift. Compare lap times to see whether the extra speed helped.
 
 ![The field passes beneath rays and shoals of fish in the Aqua Reef tunnel](screenshots/aquarium.jpg)
@@ -118,9 +118,11 @@ Tap the brake as you turn left. The gearbox handles the downshift. Release the b
 | Pause | Esc | Options |
 | Retry drift practice | D | Square |
 
-Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open Pause → Settings → Audio to adjust the mix or turn off the announcer.
+Choose **Settings → Controls → Speed units** to switch between mph and km/h, or press **U** on the title screen. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open Pause → Settings → Audio to adjust the mix or turn off the announcer.
 
 ## Credits
+
+- Track menu typography uses [Barlow Condensed](fonts/OFL.txt) under the SIL Open Font License.
 
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
 - Music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.

@@ -5,7 +5,6 @@ const draft=require('../drafting.js');
 const track=require('../tour.js').circuit(api,api.Rl.prototype,'golden');
 const pack=makePack(track),cars=pack.cars;
 const {newSeason,qualify,recordRace,placeGrid,benchmarkRivals}=require('../season.js');
-const {realCheckpoint,realLap}=api;
 const laps=5,dt=1/60;
 let start;
 for(const level of [0,.65,1]){
@@ -37,7 +36,7 @@ for(const c of [...cars,player]){
   const id=c===player?39:c.id;
   c.draftRun=draft.create(level,id);c.raceWear=api.raceWearProfile(123456,id,level,track.totalLength,laps,id===39);
 }
-results.start();let shots=0,splits=0,remaining=api.realStart(track),hits=0;
+results.start();let shots=0,splits=0,hits=0;
 while(player.lap<=laps&&game.totalRaceTime<245){
   results.beforeStep();
   const {draftFactor}=pack.update(dt,track,player,true);
@@ -46,15 +45,13 @@ while(player.lap<=laps&&game.totalRaceTime<245){
   const limit=Math.abs(track.sampleAt(player.s+45).curvature)>.007?77:90;
   const event=player.update(dt,{gasAmount:Math.max(0,Math.min(1,limit-player.speed)),steerAxis:Math.max(-1,Math.min(1,steer)),brakeAmount:Math.min(.16,Math.max(0,(player.speed-limit)*.08))},track,false,draftFactor);
   game.totalRaceTime+=dt;results.afterStep(dt,game.totalRaceTime);
-  remaining-=dt;assert(remaining>0);
-  if(event.checkpointReached){remaining+=realCheckpoint(track);splits++}
-  if(event.lapCompleted&&player.lap<=laps)remaining+=realLap(track);
+  if(event.checkpointReached)splits++;
   if(event.wallHitIntensity)hits++;
   for(const car of cars)if(car.draftRun.remaining===car.draftRun.duration)shots++;
 }
 const finish=results.finish(false);
-console.log('Golden State race winner, player, last',finish[0].time,game.totalRaceTime,finish.at(-1).time,'AI slingshots',shots,{remaining,splits,hits});
-assert.equal(player.lap,6);assert.equal(splits,5);assert(remaining>0);assert(shots>0);
+console.log('Golden State race winner, player, last',finish[0].time,game.totalRaceTime,finish.at(-1).time,'AI slingshots',shots,{splits,hits});
+assert.equal(player.lap,6);assert.equal(splits,5);assert(shots>0);
 assert.equal(finish.length,40);assert(finish.every(r=>Number.isFinite(r.time)));
 assert.equal(new Set(finish.map(r=>r.id)).size,40);
 const saved=recordRace(start,finish.map(r=>r.id),false,finish);

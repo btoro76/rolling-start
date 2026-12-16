@@ -119,12 +119,12 @@ for(const [id,n] of [['golden',5],['silver',8],['black',4]]){
   assert.equal(save.getItem(STORAGE),untouched);
   doc.getElementById('season-main').click();game.startRace();
   doc.getElementById('practice-'+id).click();
-  if(id==='golden'){
-    assert.equal(game.phase,'countdown');assert.equal(game.timing.tourMode,'race');
-    assert.equal(game.player.totalLaps,5);assert(pack.group.visible&&game.raceResults.enabled);
-    game.returnToTitle();assert.equal(save.getItem(STORAGE),untouched);
-  }else{
-    assert.equal(game.phase,'title');doc.getElementById('practice-back').click();
-  }
+  assert.equal(game.phase,'countdown');assert.equal(game.timing.tourMode,'race');
+  assert.equal(game.player.totalLaps,n);assert(pack.group.visible&&game.raceResults.enabled);
+  assert.equal(game.raceResults.line,n*track.totalLength);
+  player.totalDistance=n*track.totalLength;game.totalRaceTime=160;game.finishRace(false);
+  assert.equal(game.raceResults.final.length,40);
+  game.startRace();assert.equal(track.id,id);assert.equal(player.totalLaps,n);
+  game.returnToTitle();assert.equal(save.getItem(STORAGE),untouched);
 }
-console.log('All three practice sessions, retry, records key and race isolation passed');
+console.log('Golden State, Silver State and Blackwater practice, full grids, retries and season isolation passed');

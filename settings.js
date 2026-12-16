@@ -78,10 +78,10 @@ export function installSettings(game,T,units,setLevel,getLevel){
   dialog.id='race-settings';dialog.setAttribute('aria-labelledby','setup-title');
   dialog.innerHTML='<header><i class="checker"></i><h2 id="setup-title">Settings</h2><i class="checker"></i></header>'+
     '<nav aria-label="Settings sections">'+pages.map(p=>'<button>'+p+'</button>').join('')+'</nav>'+
-    '<section></section><div id="tune-help"></div><footer><small></small><button id="setup-done">Done</button></footer>';
+    '<section></section><footer><button id="setup-done">Done</button></footer>';
   document.body.append(dialog);
   const tabs=[...dialog.querySelectorAll('nav button')],body=dialog.querySelector('section');
-  const hint=$('tune-help'),done=$('setup-done'),badge=document.createElement('div');
+  const done=$('setup-done'),badge=document.createElement('div');
   badge.id='line-cue';badge.hidden=true;$('hud').append(badge);
   let tab=0,guide=null,track=null,previousFocus;
   const active=()=>game.phase==='racing'||game.phase==='countdown';
@@ -109,15 +109,6 @@ export function installSettings(game,T,units,setLevel,getLevel){
         slider.setAttribute('aria-valuetext',v+'%');row.querySelector('output').textContent=v+'%';
       }
     }
-    if(tab===0){
-      hint.innerHTML='<div class="line-key">'+['gas','lift','brake','start','exit'].map(k=>'<span style="--cue:#'+cues[k][1].toString(16).padStart(6,'0')+'">'+cues[k][0]+'</span>').join('')+'</div>'+
-        '<div>Difficulty sets rival pace. Both bonuses apply to the field. 100% keeps the standard boost.</div>';
-    }else if(tab===1){
-      hint.textContent=data.mode==='Controller'&&!game.pad.connected?'Connect a standard gamepad and press a button. '+mode()+' controls stay available until connected.':mode()==='Touch'?'Hold ◀ or ▶ to steer. Hold Gas and tap Brake to drift. Use − and + to shift in manual.':
-        mode()==='Controller'?'Left stick to steer · R2 gas · L2 brake · L1 / R1 shift · Options pauses':
-        '← → steer · Z / ↑ gas · X / ↓ brake · A / S shift · C camera · Esc pause';
-    }else hint.textContent='Sound controls overall volume. Music and the announcer follow the master level.';
-    dialog.querySelector('small').textContent=active()?'Race tuning and gearbox apply at the next start.':'Changes save automatically';
   }
   function switchTab(index,focus=false){
     tab=(index+pages.length)%pages.length;
