@@ -1,11 +1,11 @@
 <h1 align="center">
-  <a href="https://btoro76.github.io/rolling-start/">
+  <a href="https://btoro76.github.io/stock-car-fever/">
     <img src="stock-car-fever.png" width="430" alt="Stock Car Fever">
   </a>
 </h1>
 
 <p align="center">
-  <strong><a href="https://btoro76.github.io/rolling-start/">Play Stock Car Fever</a></strong>
+  <strong><a href="https://btoro76.github.io/stock-car-fever/">Play Stock Car Fever</a></strong>
   · <a href="#controls">Controls</a>
   · <a href="#season-schedule">Tracks</a>
   · <a href="#driving-tips">Driving tips</a>
@@ -88,9 +88,9 @@ Lower realism makes it easier to hold a slide. Higher realism rewards earlier br
 
 ## Single-race edition
 
-[Race the clock at 360 Parkway](https://btoro76.github.io/rolling-start/arcade.html) in the original eight-lap format. The five-track game counts up from the green flag and lets you finish at your own pace.
+[Race the clock at 360 Parkway](https://btoro76.github.io/stock-car-fever/arcade.html) in the original eight-lap format. The five-track game counts up from the green flag and lets you finish at your own pace.
 
-[![The #41 Redline and #99 Nitro race side by side at 360 Parkway](screenshots/parkway.jpg)](https://btoro76.github.io/rolling-start/arcade.html)
+[![The #41 Redline and #99 Nitro race side by side at 360 Parkway](screenshots/parkway.jpg)](https://btoro76.github.io/stock-car-fever/arcade.html)
 
 ## Run locally
 
