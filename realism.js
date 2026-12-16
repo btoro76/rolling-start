@@ -20,6 +20,33 @@ function ironDriftSpeed(sample,lateral,gas){
   const offset=lane*.37+inside*(1.05-1.55*JA(gas,.82,1));
   return 81.25+JA(sample.bank,.10,.51)*offset;
 }
+// Silver State has two linked corners on the return leg. The first pair
+// is faster. Blend the extra load in by arc length and local curvature.
+function silverLoad(track,e){
+  const lap=e.s/track.totalLength,k=Math.abs(e.curvature);
+  const back=JA(lap,.625,.68)*(1-JA(lap,.87,.915));
+  return (.29+.71*back)*(.70*JA(k,.0029,.0057)+.30*JA(k,.0057,.0085));
+}
+// A brake tap alone earns nothing. The rear must actually step out into
+// the corner. Too little yaw or too much sideways travel still scrubs speed.
+function silverSlide(car,e,angle){
+  if(!car.isDrifting||car.slideDirection*e.curvature<=0)return 0;
+  const yaw=-angle*car.slideDirection;
+  return JA(car.rearSlip,.23,.56)*JA(yaw,.07,.19)*(1-JA(yaw,.46,.66));
+}
+// Fourth-gear speed in clean air. Blackwater's long banks build sustained
+// drag progressively, with the largest loss at the two tightest apexes.
+const blackTop=205/Wr;
+function blackScrub(sample){
+  const k=Math.abs(sample.curvature);
+  return (8.5*JA(k,.00085,.00215)+5.5*JA(k,.0025,.0045))/Wr;
+}
+function blackTarget(car,sample){
+  const deficit=Math.max(0,92.5-realRivalBase(car.baseMaxSpeed));
+  // Keep rival variation on the straights and let the banking compress the pack.
+  const drag=blackScrub(sample);
+  return blackTop-drag-Ds(.37,.035,JA(drag,0,6))*deficit;
+}
 function realGrip(sample){return 15.2*Math.cos(sample.bank)}
 // Track coordinates are compressed compared with full-size racing circuits.
 // Calibrate the lateral demand to the existing game's world scale, not raw SI metres.
@@ -91,8 +118,18 @@ class Zc{`],
   ['const e=s.sampleAt(this.s),Q=(t.right?', 'const e=s.sampleAt(this.s);if(s.ironworks)e.curvature/=1-.64*e.curvature*this.lateral*Math.cos(e.bank);const Q=(t.right?'],
   // Retain the outside lane's extra distance all the way to the wall.
   ['*(1-JA(X,s.roadHalfWidth-2,s.roadHalfWidth));return this.advance', '*(s.ironworks&&this.lateral>0?1:1-JA(X,s.roadHalfWidth-2,s.roadHalfWidth));return this.advance'],
-  ['q=V*Math.max(0,this.speed-81.25)*2.15','q=V*Math.max(0,this.speed-(s.ironworks?ironDriftSpeed(e,this.lateral,g):81.25))*2.15'],
-  ['cA=_*8.8*(1-T)', 'cA=_*(8.8*(1-T)*(1-realism)+(s.ironworks?Nt((7-this.lateral)*.32,0,5.5):0))'],
+  ['this.gear===4?yB[this.transmission]/3.6:bc[this.gear]', 'this.gear===4?(this.blackwater?blackTop:yB[this.transmission]/3.6):bc[this.gear]'],
+  ['resetForRollingStart(A,t){this.crash.reset()', 'resetForRollingStart(A,t){this.blackwater=A.id==="black";this.crash.reset()'],
+  ['q=V*Math.max(0,this.speed-81.25)*2.15', `silver=s.id==="silver"?silverLoad(s,e):0,
+    slide=silver?silverSlide(this,e,F):0,
+    push=silver*g*g*(1-slide)*JA(this.speed,68,81),
+    q=V*Math.max(0,this.speed-(s.ironworks?ironDriftSpeed(e,this.lateral,g):81.25+slide*7))*2.15`],
+  ['cA=_*8.8*(1-T)', `cA=s.id==="black"?blackScrub(e):Math.max(
+    _*(8.8*(1-T)*(1-realism)+(s.ironworks?Nt((7-this.lateral)*.32,0,5.5):0)),
+    silver*(9+5*g*g)*(1-.93*slide))`],
+  // Less steering authority under power when the front tires are overloaded.
+  ['const vA=this.steerInput*W*20.5','const vA=this.steerInput*W*20.5*(1-.16*push)'],
+  ['this.gear===4?1.25:1.7*z','this.gear===4?(this.blackwater?2:1.25):1.7*z'],
   ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+(this.draftRun?slipstream.bonus(this.draftRun,this.wake):realMix(7,2.2)*this.wake)'],
   ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+(this.draftRun?.remaining>0?7:realMix(6,2.6)*this.wake))*(1-.53*V)*A'],
   // Raise the original 98 m/s ceiling just enough for manual fourth at +20 mph.
@@ -101,7 +138,8 @@ class Zc{`],
   ['-rA*A}', '-rA*realMix(1,1.4)*A}'],
   ['this.lateralVel=Pt(this.lateralVel,u,$,A),this.lateral+=this.lateralVel*A', `if(i||realism===0)this.lateralVel=Pt(this.lateralVel,u,$,A);else{
     const arcadeVelocity=Pt(this.lateralVel,u,$,A);
-    const grip=realGrip(e)*raceGrip(this.raceWear)*Math.sqrt(Math.max(.18,1-(.78*w)**2-(.22*g)**2))*(1-.38*this.rearSlip);
+    const grip=realGrip(e)*raceGrip(this.raceWear)*Math.sqrt(Math.max(.18,1-(.78*w)**2-(.22*g)**2))*(1-.38*this.rearSlip*(1-slide))
+      *(1-.39*push);
     const roadDemand=realCurveDemand(e)*this.speed*this.speed+Math.sin(e.bank)*9.81;
     const steer=this.steerInput/(1+Math.max(0,this.speed-25)*.003);
     const tyre=Nt(steer*grip*1.36-this.lateralVel*1.35,-grip,grip);
@@ -119,10 +157,10 @@ class Zc{`],
   ['S=0,c=1/0;for(const l of this.cars)', 'S=0,c=1/0;if(t.draftRun)D=slipstream.rival(t.draftRun,t,this.cars,s,a,A,D,M);for(const l of this.cars)'],
   ['this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?3:.9,A),C=Math.min(c,C+this.tow[e]*2.8)', 'if(t.draftRun){S=t.draftRun.strength;this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?7:2.4,A);C=Math.min(c,C+slipstream.bonus(t.draftRun,this.tow[e]))}else{this.tow[e]=qi(this.tow[e],S,S>this.tow[e]?3:.9,A),C=Math.min(c,C+this.tow[e]*2.8)}'],
   ['n=qi(t.speed,Math.max(0,C),m?2.9:1.55,A)', 'n=qi(t.speed,Math.max(0,C),m?2.9:t.draftRun?.remaining>0?4:1.55,A)'],
-  ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+(a.ironworks?ironTarget(t,B,w):realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6))'],
+  ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+(a.id==="black"?blackTarget(t,Q):a.ironworks?ironTarget(t,B,w):realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6))'],
   ['let D=t.targetLateral+Math.sign(Q.curvature)*B*(2+e%3),S=0', 'let D=a.ironworks?ironLine(t,this.variation):t.targetLateral+Math.sign(Q.curvature)*B*(2+e%3),S=0'],
   ['advance(A,t,s){A.totalDistance+=A.speed*s,A.s=t.wrapS(A.totalDistance)', 'advance(A,t,s){let ratio=1;if(t.ironworks){const sample=t.sampleAt(A.s);const k=sample.curvature/(1-.64*sample.curvature*A.lateral*Math.cos(sample.bank));ratio+=Nt(k*A.lateral*.48,-.04,.04)}A.totalDistance+=A.speed*s*ratio,A.s=t.wrapS(A.totalDistance)'],
-  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
+  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=a.id==="black"?0:(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
   ['this.key="rollingstart.777.8laps.v1."+A', 'this.key=(this.tourVenue?"rollingstart."+this.tourVenue+".practice.v1.":t===12?(this.ironRace?"rollingstart.ironworks.race.12.v1.":"rollingstart.ironworks.practice.12.v1."):"rollingstart.777.8laps.v1.")+A+(realism?(".realism."+Math.round(realism*100)):"")'],
   ['Array.isArray(s)&&s.length===16&&s.every((i,a)=>Number.isFinite(i)', 'Array.isArray(s)&&s.length===2*t&&s.every((i,a)=>Number.isFinite(i)'],
   ['const s=!A&&this.splits.length===16&&(!this.best.length||this.splits[15]<this.best[15])','const last=this.rows.length*2-1,s=!A&&last>=7&&this.splits.length===last+1&&(!this.best.length||this.splits[last]<this.best[last])'],

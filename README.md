@@ -43,8 +43,8 @@ Select **Season → Track practice** for five solo circuits. Three are currently
 | Track | Distance | Laps | What to look for |
 | --- | ---: | ---: | --- |
 | Golden State Raceway | 1.65 mi | 5 | Descend toward the Pacific, lift for the first coastal left, then reverse direction through the vineyards and oak hills. |
-| Silver State Speedway | 1.10 mi | 8 | Pass the silver cowboy and follow the neon through the rock arch into a banked desert oval. |
-| Blackwater Superspeedway | 2.10 mi | 4 | Pass the giant gator, run the long bayou causeway and use the high banks at either end of the tri-oval. |
+| Silver State Speedway | 1.10 mi | 8 | Drive through the neon rock arch. Tap the brake as you turn into Turn 3 and balance a shallow drift through Turn 4. Staying flat without rotating the car pushes the nose wide and costs exit speed. |
+| Blackwater Superspeedway | 2.10 mi | 4 | Pass the giant gator and use the long bayou causeway to reach 205 mph in fourth gear. The banked turns run around 190–200 mph in clean air. |
 
 Run `node tests/tour.test.cjs` for the track geometry, timing records and solo driving simulations. Run `node tests/season.test.mjs` to check selection, retry, season saves and race eligibility.
 

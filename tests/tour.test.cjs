@@ -22,6 +22,65 @@ const park=Object.create(Rl.prototype);park.group=new T.Group();
 const scene=new T.Group(),sun={color:new T.Color(0xfffdda)},game={scene,track:park,daylight:{sun}};
 scene.add(park.group);
 const {tour}=require('../tour.js'),select=trackSelector(game,T);
+// Compare flying laps with the same line and steering controller. A brief brake
+// tap starts the drift, with a 4-3-4 shift for manual. Never force a slip state.
+function hotLap(t,level,transmission,drift){
+  setLevel(level);
+  const p=new Zc(),dt=1/120,black=t.id==='black',line=black?0:-6;
+  p.resetForRollingStart(t,transmission);
+  p.s=p.totalDistance=0;p.lateral=line;p.speed=64;p.gear=4;
+  let time=0,last=0,lap=0,hits=0,slide=0,wide=0;
+  const turns=[[],[]],straight=[];
+  while(lap<2&&time<105){
+    const s=p.s,r=t.sampleAt(s+13);
+    const demand=r.curvature*.30*p.speed**2+Math.sin(r.bank)*9.81;
+    const steer=demand/(15.2*1.1)-(p.lateral-line)*.17-p.lateralVel*.19;
+    const tap=drift&&s>=1210&&s<1217;
+    const event=p.update(dt,{steerAxis:Math.min(1,Math.max(-1,steer)),gasAmount:1,
+      brakeAmount:tap?.55:0,selectedGear:tap?3:4},t,false,0);
+    time+=dt;
+    if(lap){
+      const mph=p.speed*2.23694;
+      if(event.wallHitIntensity)hits++;
+      if(black){
+        if(s>=1870&&s<=1990)straight.push(mph);
+        if(Math.abs(t.sampleAt(s).curvature)>=.00235)turns[s<t.checkpointS?0:1].push(mph);
+      }else if(s>=1210&&s<1570){
+        if(p.isDrifting)slide+=dt;
+        wide=Math.max(wide,p.lateral-line);
+        turns[s<1390?0:1].push(mph);
+      }
+    }
+    if(event.lapCompleted){
+      const crossing=time-p.s/p.speed;
+      if(++lap===2)time=crossing-last;
+      else last=crossing;
+    }
+  }
+  assert.equal(lap,2);assert.equal(hits,0);
+  assert(turns.every(samples=>samples.length>70));
+  return {time,slide,wide,turns,straight};
+}
+function checkPace(t){
+  for(const level of [0,.65,1])for(const gear of ['AT','MT']){
+    const flat=hotLap(t,level,gear,false);
+    if(t.id==='silver'){
+      const drift=hotLap(t,level,gear,true);
+      assert.equal(flat.slide,0);assert(drift.slide>2);
+      assert(flat.time-drift.time>.2,'A controlled slide should beat a flat run');
+      for(let i=0;i<2;i++)assert(Math.min(...drift.turns[i])>Math.min(...flat.turns[i])+5);
+      assert(flat.wide>drift.wide,'Full throttle without rotation should push wider');
+      console.log('Silver State',level,gear,'flat / drift seconds',flat.time.toFixed(3),drift.time.toFixed(3),
+        'T4 minimum mph',Math.min(...flat.turns[1]).toFixed(1),Math.min(...drift.turns[1]).toFixed(1));
+    }else{
+      assert(flat.straight.length>80&&flat.straight.every(m=>Math.abs(m-205)<.15));
+      for(const turn of flat.turns)assert(turn.every(m=>m>=190&&m<=200),'Blackwater banked speeds');
+      console.log('Blackwater',level,gear,'end of straight',Math.max(...flat.straight).toFixed(1),
+        'turns',Math.min(...flat.turns.flat()).toFixed(1),Math.max(...flat.turns.flat()).toFixed(1));
+    }
+  }
+}
+
 function checkGolden(t){
   // Compare oriented bounds to a moving, banked corridor every metre.
   const road=Array.from({length:Math.ceil(t.totalLength)},(_,i)=>t.sampleAt(i));
@@ -82,6 +141,7 @@ for(const [id,course] of Object.entries(tour)){
     assert(t.samples.some(r=>r.curvature>.009)&&t.samples.some(r=>r.curvature<-.009));
     assert(t.sampleAt(0).pos.y-t.sampleAt(420).pos.y>85);
   }
+  if(id==='silver'||id==='black')checkPace(t);
   if(id==='silver')assert(t.tunnelShade(107)>.8&&t.tunnelShade(150)===0);
   if(id==='silver'){
     // Sample a 5 m clearance envelope through the arch at both walls and across the track.
