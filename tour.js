@@ -117,6 +117,12 @@ export function buildTour(T,prototype,id,player){
     dummy.position.lerpVectors(a,b,.5);dummy.scale.set(r,d.length(),r);
     dummy.quaternion.setFromUnitVectors(up,d.normalize());instance(lit?'tube':'trunk',c);
   }
+  // The leaf blade runs along local Y and tapers to a point at its tip.
+  function frond(a,b,width,color){
+    const d=b.clone().sub(a);
+    dummy.position.lerpVectors(a,b,.5);dummy.scale.set(width,d.length(),width);
+    dummy.quaternion.setFromUnitVectors(up,d.normalize());instance('leaf',color);
+  }
   function stage(s,x){
     const r=t.sampleAt(s),p=roadside(s,x),v=r.tangent;
     const angle=Math.atan2(-v.x,-v.z),cs=Math.cos(angle),sn=Math.sin(angle);
@@ -243,7 +249,8 @@ export function buildTour(T,prototype,id,player){
     const pos=grid.attributes.position;
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i)+335;
-      pos.setXYZ(i,x,5+89*ease((z+378)/370)+12*Math.sin(x*.011)*ease((z+320)/290)-20*ease((-z-398)/35),z);
+      const bluff=399+13*Math.sin(x*.021)+6*Math.cos(x*.046);
+      pos.setXYZ(i,x,5+89*ease((z+378)/370)+12*Math.sin(x*.011)*ease((z+320)/290)-20*ease((-z-bluff)/35),z);
     }
     grid.computeVertexNormals();mesh(grid,new Lit({color:0xdcae51}));
     for(let i=0;i<30;i++){
@@ -267,6 +274,12 @@ export function buildTour(T,prototype,id,player){
     for(const [x,z] of [[-465,-535],[58,-620],[660,-665],[-420,-487]]){
       for(let j=0;j<7;j++)ball(vec(x+random()*86,-4,z+random()*30),24,16+random()*30,24,0x79574b);
     }
+    // Clusters of sea stacks and white surf break up the edge of the bay.
+    for(let i=0;i<60;i++){
+      const x=i*22-610,z=-440-13*Math.sin(x*.021)-6*Math.cos(x*.046);
+      light(vec(x,1,z),18,.25,2.3,0xbbf7ef,.19*Math.cos(x*.021));
+      if(Math.cos(i*.52)>.22)shape('stone',vec(x,0,z+5),13,6+6*Math.sin(i*1.5),11,0x9b6141,i);
+    }
     function oak(p,k){
       const P=(a,b,c)=>vec(p.x+a*k,p.y+b*k,p.z+c*k);
       beam(P(0,-9,0),P(1,9,0),2.4*k,0x573b2c);
@@ -274,8 +287,8 @@ export function buildTour(T,prototype,id,player){
         const a=j*2.4,x=Math.cos(a),z=Math.sin(a),h=11+random()*8;
         const elbow=P(x*7,h-5,z*7),crown=P(x*10,h,z*10);
         beam(P(1,6,0),elbow,1.27*k,0x5a3928);beam(elbow,crown,.83*k,0x5a3928);
-        ball(crown,k*8,k*5,k*8,pick([0x526624,0x425e29,0x315126,0x6d7f2c]),a);
-        ball(P(x*9,h+3,z*9),k*6,k*3.7,k*5,0x86942c,a);
+        shape('canopy',crown,k*8,k*5,k*8,pick([0x526624,0x425e29,0x315126,0x6d7f2c]),a);
+        shape('canopy',P(x*9,h+3,z*9),k*6,k*3.7,k*5,0x86942c,a);
       }
     }
     for(let s=34;s<length;s+=46+random()*46){
@@ -289,7 +302,12 @@ export function buildTour(T,prototype,id,player){
       for(let i=0;i<3;i++){
         const p=roadside(s+random()*3,side*(15+random()*6));
         ball(p,1.45,.72,1.25,0x88932d);
-        p.y+=.68;ball(p,.89,.55,.83,pick([0xff630c,0xff8c00,0xffbf00]));
+        p.y+=.63;
+        const c=pick([0xff630c,0xff8c00,0xffbf00]);
+        for(let j=0;j<3;j++){
+          const a=j*TAU/3+s;
+          shape('petals',vec(p.x+.52*Math.sin(a),p.y+.21*Math.cos(a),p.z+.48*Math.cos(a)),.43,.43,.43,c,a);
+        }
       }
     }
     // The inland straight passes a terracotta mission and rows of vines.
@@ -328,10 +346,10 @@ export function buildTour(T,prototype,id,player){
           const a=j*2.4,x=Math.cos(a),z=Math.sin(a),h=18+random()*10;
           beam(P(0,4,0),P(x*5,.1,z*5),1.24*k,0x635243);
           beam(P(0,12,0),P(x*7,h,z*7),.96*k,0x443a2a);
-          ball(P(x*7,h,z*7),9*k,5.4*k,8*k,pick([0x244737,0x40542b,0x516332,0x1b4031]),a);
+          shape('canopy',P(x*7,h,z*7),9*k,5.4*k,8*k,pick([0x244737,0x40542b,0x516332,0x1b4031]),a);
           for(let m=0;m<4;m++){
             const u=10+random()*4,d=4+random()*6;
-            ball(P(x*u,h-d*.6,z*u+m-2),k*.67,k*d,k*.63,pick([0x869051,0x9da368,0x556744]));
+            shape('moss',P(x*u,h-d*.6,z*u+m-2),k*.68,k*d,k*.63,pick([0x869051,0x9da368,0x556744]));
           }
         }
       }
@@ -341,6 +359,15 @@ export function buildTour(T,prototype,id,player){
       ball(p,2.7,.12,1.7,pick([0x547534,0x70843b,0x81903f]));
       light(vec(p.x+2,10.68,p.z+4),1+random()*6,.1,.32,0xe8c689);
       if(s%16===0)ball(vec(p.x,11,p.z),.55,.53,.55,0xffacca);
+    }
+    for(let s=0;s<length;s+=14){
+      const p=roadside(s,(s%4===0?-1:1)*(29+9*Math.sin(s)));
+      for(let j=0;j<7;j++){
+        const x=p.x+Math.cos(s+j)*2,z=p.z+Math.sin(j)*2;
+        const tip=vec(x+Math.sin(j)*.75,14+Math.sin(j+s),z+.6);
+        beam(vec(x,10,z),tip,.13,0x687434);
+        if(j%2===0)ball(tip,.22,.65,.22,0x7f4924);
+      }
     }
     // Bayou water tower with an elevated dock.
     {
@@ -392,7 +419,7 @@ export function buildTour(T,prototype,id,player){
       const {P,angle}=stage(s,105+random()*95);
       const w=14+random()*25,h=25+random()*86,color=pick([pink,ice,amber,0xb777ff]);
       if(s>570&&s<1190){
-        for(let i=0;i<5;i++)ball(P(0,-15+i*10,0),66-i*8,20,64-i*9,pick([0x873547,0xb75343,0xdb6540]),angle);
+        for(let i=0;i<5;i++)shape('stone',P(0,-15+i*10,0),66-i*8,20,64-i*9,pick([0x873547,0xb75343,0xdb6540]),angle);
         continue;
       }
       block(P(0,h/2-25,0),w,h+30,29,0x291f40,angle);
@@ -412,20 +439,37 @@ export function buildTour(T,prototype,id,player){
       beam(P(0,-10,0),P(2,h,0),.83,0x62293d);
       for(let j=0;j<8;j++){
         const a=j*2.4,x=Math.sin(a),z=Math.cos(a),y=h+random()*6;
-        beam(P(2,h,0),P(2+x*6,y,z*6),1.1,0x165344);
-        beam(P(2+x*6,y,z*6),P(2+x*10,y-4,z*10),.83,0x238058);
+        frond(P(2,h,0),P(2+x*6,y,z*6),1.4,0x165344);
+        frond(P(2+x*6,y,z*6),P(2+x*10,y-4,z*10),1.35,0x238058);
+        for(let k=1;k<=3;k++)for(const side of [-1,1]){
+          const u=1.2*k;
+          frond(P(2+x*(6+u),y-u,z*(6+u)),P(2+x*(6+u)+side*z*1.75,y-u-1.7,z*(6+u)-side*x*1.75),.44,0x287d66);
+        }
       }
       for(let j=0;j<7;j++)shape('bulb',P(j*.27,j*h/7,0),.94,.29,.94,j%2?pink:ice);
+    }
+    // Infield desert garden with sandstone outcrops and saguaro silhouettes.
+    for(let s=0;s<length;s+=16){
+      const {P,angle}=stage(s,-55+12*Math.sin(s));
+      for(let k=0;k<5;k++)shape('stone',P(3*k,-6,3*k),7,3+4*Math.abs(Math.sin(s+k)),8,0xb95842,angle+k);
+      if(s%48)continue;
+      beam(P(0,-11,0),P(0,9,0),1.14,0x225549);
+      for(const d of [-1,1]){
+        beam(P(0,0,0),P(d*3,2+d,0),.75,0x266455);
+        beam(P(d*3,2+d,0),P(d*3,6+d,0),.75,0x266455);
+      }
     }
     // Keep each buttress outside the banked walls. Span the road high overhead.
     for(let s=82;s<=132;s+=10){
       const {P,angle}=stage(s,0);
       for(const d of [-1,1]){
-        for(let j=0;j<6;j++)ball(P(d*(34-j*.8),j*5-3,0),14+random()*2,8,13,pick([0x964131,0xb04833,0xe1763f]),angle);
-        ball(P(d*25,20,0),12,7,12,0xca5936,angle);
+        for(let j=0;j<6;j++)shape('stone',P(d*(37-j*.8),j*5-3,0),14+random()*2,8,13,pick([0x964131,0xb04833,0xe1763f]),angle);
+        shape('stone',P(d*25,20,0),12,7,12,0xca5936,angle);
+        for(let j=0;j<3;j++)shape('stone',P(d*(33+7*j),19+j*6,0),9,10+7*Math.sin(s+j),12,0xbc553b,angle+.3*j);
       }
-      ball(P(0,26,0),33,9+random()*3,14,0xb85337,angle);
-      ball(P(2,35,0),25,6,12,0xe48148,angle);
+      shape('stone',P(0,26,0),33,9+random()*2,14,0xb85337,angle);
+      for(let j=-3;j<=3;j++)shape('stone',P(j*8,23+Math.cos(j)*4,7),7,7,10,j%2?0xc75b35:0x984236,angle+j);
+      shape('stone',P(2,35,0),25,6,12,0xe48148,angle);
     }
     for(let s=68;s<=148;s+=10){
       const r=t.sampleAt(s),c=s%20===8?ice:pink;
@@ -469,9 +513,23 @@ export function buildTour(T,prototype,id,player){
   }
   for(const [kind,list] of batches){
     const glow=['light','tube','bulb'].includes(kind);
-    const geo=kind==='rock'||kind==='bulb'?new Sphere(1,8,6):
+    const geo=kind==='leaf'?new Cylinder(.025,1,1,4):
+      kind==='moss'?new Cylinder(1,.09,2,5):
+      kind==='petals'?new Cylinder(1,.19,1.45,6):
+      kind==='canopy'||kind==='stone'?new Sphere(1,9,7):
+      kind==='rock'||kind==='bulb'?new Sphere(1,8,6):
       kind==='box'||kind==='light'?new Box(1,1,1):new Cylinder(kind==='trunk'?.66:1,1,1,kind==='trunk'?6:12);
-    const batch=new Instances(geo,glow?new Basic():new Lit(),list.length);
+    const rugged=kind==='stone'||kind==='canopy';
+    if(rugged){
+      const attr=geo.attributes.position;
+      for(let i=0;i<attr.count;i++){
+        const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i);
+        const scale=1+.11*Math.cos(x*9+z*5+y*17);
+        attr.setXYZ(i,x*scale,y*scale,z*scale);
+      }
+      geo.computeVertexNormals();
+    }
+    const batch=new Instances(geo,glow?new Basic():new Lit({flatShading:rugged}),list.length);
     list.forEach(([mat,c],i)=>{batch.setMatrixAt(i,mat);batch.setColorAt(i,c)});
     batch.receiveShadow=!glow;t.group.add(batch);
   }

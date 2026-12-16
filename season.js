@@ -1,4 +1,4 @@
-import {tour} from "./tour.js?v=1";
+import {tour} from "./tour.js?v=2";
 import {RaceResults} from "./race-results.js?v=2";
 // Season state and controller, kept separate from the upstream game bundle.
 export const PLAYER=39, ROUNDS=5, STORAGE="rollingstart.season.v1";

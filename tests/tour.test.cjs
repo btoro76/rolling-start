@@ -50,6 +50,30 @@ for(const [id,course] of Object.entries(tour)){
     assert(t.sampleAt(0).pos.y-t.sampleAt(420).pos.y>85);
   }
   if(id==='silver')assert(t.tunnelShade(107)>.8&&t.tunnelShade(150)===0);
+  if(id==='silver'){
+    // Sample a 5 m clearance envelope through the arch at both walls and across the track.
+    const obstacles=[];
+    for(const m of t.group.children.filter(m=>m.isInstancedMesh)){
+      for(let i=0;i<m.count;i++){
+        const matrix=m.matrix.clone();m.getMatrixAt(i,matrix);
+        const center=new T.Vec().setFromMatrixPosition(matrix);
+        if(center.distanceTo(t.sampleAt(107).pos)<85)obstacles.push([matrix.invert(),m.geometry.type]);
+      }
+    }
+    assert(obstacles.length>50);
+    for(let s=62;s<=155;s+=2){
+      const r=t.sampleAt(s);
+      for(let x=-15.5;x<=15.5;x++)for(const y of [0,2,5]){
+        const p=r.pos.clone().addScaledVector(r.right,x).addScaledVector(r.up,y);
+        for(const [inv,type] of obstacles){
+          const q=p.clone().applyMatrix4(inv);
+          const inside=type==='SphereGeometry'?q.length()<1.12:type==='CylinderGeometry'?
+            Math.abs(q.y)<.5&&Math.hypot(q.x,q.z)<1:Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<.5;
+          assert(!inside,'Obstruction at '+[s,x,y,type].join(','));
+        }
+      }
+    }
+  }
   for(const level of [.65,1]){
     setLevel(level);
     const p=new Zc();p.resetForRollingStart(t,'AT');p.totalLaps=course.laps;
