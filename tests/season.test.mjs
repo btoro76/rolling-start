@@ -41,7 +41,7 @@ const game={phase:'title',transmission:'AT',player,aiPack:pack,track,
 doc.getElementById('btn-at').clickHandler=()=>game.transmission='AT';
 doc.getElementById('btn-mt').clickHandler=()=>game.transmission='MT';
 let realism=.5;
-installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),storage:save,doc});
+installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),selectTrack:iron=>track.ironworks=iron,storage:save,doc});
 game.season.begin();assert.equal(game.phase,"title");doc.getElementById("season-continue").click();
 for(let round=0;round<5;round++){
   assert.equal(game.player.totalLaps,2);assert.equal(pack.group.visible,false);assert.equal(game.season.qualifying,true);
@@ -63,4 +63,20 @@ assert.equal(standings(readSeason(save))[0].id,PLAYER);
 game.returnToTitle();doc.getElementById("season-main").click();game.startRace();assert.equal(player.totalLaps,8);assert.equal(game.season.qualifying,false);
 console.log('Five qualifier/race transitions, save/resume, grid placement and quick-race isolation passed');
 
-game.returnToTitle();game.season.begin();doc.getElementById("season-view").click();doc.getElementById("season-history-back").click();doc.getElementById("season-track").click();assert.equal(game.season.qualifying,true);assert.equal(game.player.totalLaps,8);game.season.green();for(let i=0;i<8;i++){game.currentLapTime=17;game.totalRaceTime=17*(i+1);game.season.tick({lapCompleted:true});}assert.equal(readSeason(save).results.length,5);game.returnToTitle();doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,5);doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,0);console.log("Season menu, practice isolation and confirmed restart passed");
+game.returnToTitle();game.season.begin();doc.getElementById("season-view").click();doc.getElementById("season-history-back").click();doc.getElementById("season-track").click();assert.equal(game.phase,"title");doc.getElementById("practice-parkway").click();assert.equal(game.season.qualifying,true);assert.equal(game.player.totalLaps,8);game.season.green();for(let i=0;i<8;i++){game.currentLapTime=17;game.totalRaceTime=17*(i+1);game.season.tick({lapCompleted:true});}assert.equal(readSeason(save).results.length,5);game.returnToTitle();doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,5);doc.getElementById("season-restart").click();assert.equal(readSeason(save).results.length,0);console.log("Season menu, practice isolation and confirmed restart passed");
+
+const untouched=save.getItem(STORAGE);
+doc.getElementById('season-track').click();doc.getElementById('practice-iron').click();
+assert.equal(game.phase,'countdown');assert.equal(track.ironworks,true);assert.equal(player.totalLaps,12);
+assert(!pack.group.visible);assert(!game.raceResults.enabled);game.season.green();
+for(let i=1;i<=12;i++){
+  game.currentLapTime=13;game.totalRaceTime=13*i;game.season.tick({lapCompleted:true});
+  assert.equal(game.phase==='finished',i===12);
+}
+assert.equal(game.finishPosition.textContent,'12 LAPS');
+game.startRace();assert.equal(player.totalLaps,12);assert(track.ironworks);
+game.returnToTitle();assert(!track.ironworks);assert.equal(save.getItem(STORAGE),untouched);
+doc.getElementById('season-continue').click();assert.equal(player.totalLaps,2);assert(!track.ironworks);
+game.returnToTitle();doc.getElementById('season-main').click();game.startRace();
+assert.equal(player.totalLaps,8);assert(!track.ironworks);assert(pack.group.visible);
+console.log('Ironworks 12-lap solo finish, retry, season save and Parkway restoration passed');

@@ -1,5 +1,6 @@
+import {trackSelector} from "./ironworks.js?v=1";
 import * as Drafting from "./drafting.js?v=1";
-import {installSeason} from "./season.js?v=3";
+import {installSeason} from "./season.js?v=4";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
@@ -62,7 +63,10 @@ class Zc{`],
   ['(this.isDrifting?12:8.5)*Math.min(1,this.speed/6)', 'realMix(this.isDrifting?12:8.5,this.isDrifting?3.4:1.8)*Math.min(1,this.speed/6)'],
   ['const oA=38-25*Math.max(0,W-this.frontLoad)', 'const oA=realMix(38-25*Math.max(0,W-this.frontLoad),13.5-3*Math.abs(this.steerInput))*raceGrip(this.raceWear)'],
   ['Ds(oA,18,h)*A', 'Ds(oA,realMix(18,8),h)*A'],
-  ['cA=_*8.8*(1-T)', 'cA=_*8.8*(1-T)*(1-realism)'],
+  // Outer lanes have a larger turn radius. Only alter the local physics sample,
+  // leaving the underlying road, lap distance and other track untouched.
+  ['const e=s.sampleAt(this.s),Q=(t.right?', 'const e=s.sampleAt(this.s);if(s.ironworks)e.curvature/=1-e.curvature*this.lateral*Math.cos(e.bank);const Q=(t.right?'],
+  ['cA=_*8.8*(1-T)', 'cA=_*(8.8*(1-T)*(1-realism)+(s.ironworks?Nt((7-this.lateral)*.32,0,5.5):0))'],
   ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+(this.draftRun?slipstream.bonus(this.draftRun,this.wake):realMix(7,2.2)*this.wake)'],
   ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+(this.draftRun?.remaining>0?7:realMix(6,2.6)*this.wake))*(1-.53*V)*A'],
   // Raise the original 98 m/s ceiling just enough for manual fourth at +20 mph.
@@ -91,7 +95,10 @@ class Zc{`],
   ['n=qi(t.speed,Math.max(0,C),m?2.9:1.55,A)', 'n=qi(t.speed,Math.max(0,C),m?2.9:t.draftRun?.remaining>0?4:1.55,A)'],
   ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6)'],
   ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
-  ['this.key="rollingstart.777.8laps.v1."+A', 'this.key="rollingstart.777.8laps.v1."+A+(realism?(".realism."+Math.round(realism*100)):"")'],
+  ['this.key="rollingstart.777.8laps.v1."+A', 'this.key=(t===12?"rollingstart.ironworks.practice.12.v1.":"rollingstart.777.8laps.v1.")+A+(realism?(".realism."+Math.round(realism*100)):"")'],
+  ['Array.isArray(s)&&s.length===16&&s.every((i,a)=>Number.isFinite(i)', 'Array.isArray(s)&&s.length===2*t&&s.every((i,a)=>Number.isFinite(i)'],
+  ['const s=!A&&this.splits.length===16&&(!this.best.length||this.splits[15]<this.best[15])','const last=this.rows.length*2-1,s=!A&&last>=15&&this.splits.length===last+1&&(!this.best.length||this.splits[last]<this.best[last])'],
+  ['this.best.length?Gr(this.best[15]):','this.best.length?Gr(this.best[last]):'],
   ['this.raceTimer=45,this.totalRaceTime=0', 'this.raceTimer=45+Math.round(15*realism),this.totalRaceTime=0'],
   ['this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +12s"', 'this.raceTimer+=realCheckpoint();const o=c!==null?`+${realCheckpoint()}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realCheckpoint()+"s"'],
   ['this.raceTimer+=15;const o=', 'this.raceTimer+=realLap();const o='],
@@ -107,7 +114,7 @@ class Zc{`],
   ['this.audio.announce("Green flag! And we’re off!")', 'this.audio.announce("Green flag! And we’re off!"),this.season?.green()'],
   ['const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update', 'if(this.season?.qualifying){this.season.tick(g);return}const D=this.aiPack.getPlayerRank(this.player),S=this.commentary.update'],
   ['this.practice?[]:this.aiPack.cars', '(this.practice||this.season?.qualifying)?[]:this.aiPack.cars'],
-  ['this.audio.announce("Eight laps! Fire it up!")', 'this.audio.announce(this.season?.qualifying?"Two laps! Fire it up!":"Eight laps! Fire it up!")'],
+  ['this.audio.announce("Eight laps! Fire it up!")', 'this.player.totalLaps!==12&&this.audio.announce(this.player.totalLaps===2?"Two laps! Fire it up!":"Eight laps! Fire it up!")'],
   ['const Q=e.code;if(', 'const Q=e.code;if(this.season?.menuKey(e))return;if('],
   ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
   ['if(this.phase==="title"||this.phase==="finished"){if(this.phase==="title")A.pressed', 'if(this.phase==="title"||this.phase==="finished"){if(this.season?.menuPad(A))return;if(this.phase==="title")A.pressed'],
@@ -137,7 +144,12 @@ displayRealism();
 globalThis.RollingSeasonInstall(realismGame,{
   getRealism:()=>realism,
   setRealism:value=>{realism=value;displayRealism();},
-  format:Gr,ordinal:bQ,rivals:Al
+  format:Gr,ordinal:bQ,rivals:Al,formatSpeed:mph=>lr(mph/Wr)+" "+yi(),
+  selectTrack:globalThis.RollingIronworks(realismGame,{
+    Vec:N,Group:zt,Mesh:jA,Geometry:rt,Attribute:pA,Texture:jt,Lit:js,Basic:Kt,
+    Plane:Hs,Sphere:ne,Box:sr,Cylinder:pr,Instances:ce,Node:pt,Color:GA,Fog:De,
+    srgb:Ct,repeat:Cs,double:ct,back:qt
+  })
 });
 // Install outside the season controller so both race modes receive fresh
 // profiles, but solo qualifying and drift practice never receive them.
@@ -164,6 +176,7 @@ realismGame.returnToTitle=function(){clearRaceProfiles();return oldRaceTitle()};
 ];
 
 async function load(){
+  globalThis.RollingIronworks=trackSelector;
   globalThis.RollingDraft=Drafting;
   globalThis.RollingSeasonInstall=installSeason;
   const response=await fetch("./arcade.html?v=c98a3cd");
