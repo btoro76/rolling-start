@@ -12,7 +12,7 @@ function load(s,patched){
  const ai=s.slice(s.indexOf('const{clamp:Qs,damp:qi,smoothstep:Ps}'),s.indexOf('const{clamp:Qs,damp:qi,smoothstep:Ps}')+10000);
  // Extract class without trailing definitions; stub visual creation.
  const aiEnd=ai.indexOf('}}',ai.indexOf('syncCarVisual(A,t,s){'))+2;
- const script=prefix+';\n'+physics+';\nconst Tl=()=>null;'+track+';\n'+ai.slice(0,aiEnd)+';\n globalThis.test={Zc,Rl,el,'+(patched?'setRealism(v){realism=v},realCurveSpeed,realCurveDemand,realRivalBase':'setRealism(){}')+'};';
+ const script=prefix+';\n'+physics+';\nconst Tl=()=>null;'+track+';\n'+ai.slice(0,aiEnd)+';\n globalThis.test={Zc,Rl,el,'+(patched?'setRealism(v){realism=v},realCurveSpeed,realCurveDemand,realRivalBase,raceWearProfile,advanceRaceWear,raceGrip,raceSpeed,racePower,rivalRacePace':'setRealism(){}')+'};';
  const ctx={console,document:{createElement(){return{relList:{supports(){return true}}}}},window:{},self:{},performance,localStorage:{getItem(){return null}},Al:Array(39).fill({}),ZB:()=>({root:{},damage:{reset(){}}})};
  vm.createContext(ctx);vm.runInContext(script,ctx);
  return ctx.test;
@@ -69,7 +69,7 @@ console.log('All physics assertions passed.');
 
 // Run all 39 opponents together for 40 seconds, with real drafting,
 // traffic avoidance, lap wraps and car separation; player stays out of traffic.
-function fieldPace(api,level){
+function fieldPace(api,level,withWear=false){
  api.setRealism(level);
  const pack=Object.create(api.el.prototype);
  const order=JSON.parse(original.match(/OQ=(\[[0-9,]+\])/)[1]);
@@ -78,11 +78,23 @@ function fieldPace(api,level){
  const cars=order.map((rank,id)=>({id,baseMaxSpeed:79+13.35*(rank/(count-1))+(id%4-1.5)*.55,s:0,totalDistance:0,speed:62,lateral:0,targetLateral:0,laneTimer:0,crash:new api.Zc().crash,visual:{damage}}));
  Object.assign(pack,{cars,count,tow:new Float64Array(count),lateralSpeed:new Float64Array(count),slowing:new Array(count),contactTimer:new Float64Array(count),variation:0,incidentAt:Infinity,skid:-1,mistake:-1,syncCarVisual(){}});
  pack.resetForRollingStart(track,.5);
+ if(withWear)for(const c of cars)c.raceWear=api.raceWearProfile(123456,c.id,level,track.totalLength,8);
  const player=new api.Zc();player.resetForRollingStart(track,'MT');player.lateral=100;player.speed=85;
  const start=cars.map(car=>car.totalDistance);
- for(let i=0;i<40*60;i++){
-  player.totalDistance+=player.speed/60;player.s=track.wrapS(player.totalDistance);
-  pack.update(1/60,track,player,true);
+ const dt=withWear?1/30:1/60,seconds=withWear?150:40;
+ let early;
+ for(let i=0;i<seconds/dt;i++){
+  player.totalDistance+=player.speed*dt;player.s=track.wrapS(player.totalDistance);
+  pack.update(dt,track,player,true);
+  if(withWear&&i===Math.round(20/dt))early=cars.slice().sort((a,b)=>b.totalDistance-a.totalDistance).slice(0,8).map(c=>c.id);
+ }
+ if(withWear){
+  const late=cars.slice().sort((a,b)=>b.totalDistance-a.totalDistance).slice(0,8).map(c=>c.id);
+  assert(cars.every(c=>c.raceWear.wear>0&&Number.isFinite(c.speed)));
+  const condition=cars.map(c=>api.rivalRacePace(c.raceWear));
+  assert(Math.max(...condition)-Math.min(...condition)>.035);
+  assert(early.some((id,i)=>id!==late[i]),"Front runners should not stay in the same order");
+  console.log("150-second field test: top 8 at 20s",early,"at 150s",late,"pace multiplier range",Math.min(...condition),Math.max(...condition));
  }
  const progress=cars.map((car,i)=>car.totalDistance-start[i]).sort((a,b)=>a-b);
  return {slowest:progress[0],median:progress[Math.floor(count/2)],fastest:progress[count-1]};
@@ -113,3 +125,34 @@ for(const level of [.25,.5,.75,1]){
   console.log('Qualifying realism',level,'fastest',Math.min(...times),'slowest',Math.max(...times));
  }
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Tire usage is monotonic, clean driving preserves grip, and race profiles
+// are independent of qualifying and off below the requested realism threshold.
+{
+ after.setRealism(1);
+ const make=(id,level,player=false,seed=123456)=>after.raceWearProfile(seed,id,level,track.totalLength,8,player);
+ const clean=make(39,1,true),hard=make(39,1,true);
+ for(let i=0;i<8*60;i++){after.advanceRaceWear(clean,1/60,track.totalLength,.35);after.advanceRaceWear(hard,1/60,track.totalLength,1.25);}
+ assert(after.raceGrip(clean)>after.raceGrip(hard));
+ assert(after.raceSpeed(clean)>after.raceSpeed(hard));
+ assert(after.raceGrip(clean)<1);
+ for(let id=0;id<39;id++){const p=make(id,.2);after.advanceRaceWear(p,100,86,1);assert.equal(after.rivalRacePace(p),1)}
+ const profiles=Array.from({length:39},(_,id)=>make(id,1));
+ const before=profiles.map(p=>after.rivalRacePace(p));
+ for(const p of profiles)after.advanceRaceWear(p,160,track.totalLength*8/160,.55);
+ const afterPace=profiles.map(p=>after.rivalRacePace(p));
+ const losses=before.map((v,i)=>v-afterPace[i]);
+ assert(Math.max(...losses)-Math.min(...losses)>.035);
+ assert(Math.min(...afterPace)>.84&&Math.max(...afterPace)<1.04);
+ console.log("Full-distance AI pace loss range",Math.min(...losses),Math.max(...losses));
+ console.log("Player grip clean vs hard",after.raceGrip(clean),after.raceGrip(hard));
+ // Exercise actual player update with equal conditions and a worn set.
+ function speed(wear){
+  const p=new after.Zc;p.resetForRollingStart(track,"MT");p.s=p.totalDistance=straight.s;p.lateral=0;p.speed=88;p.gear=4;p.raceWear=make(39,1,true);p.raceWear.wear=wear;
+  for(let i=0;i<120;i++)p.update(1/120,{gasAmount:1,steerAxis:0},track,false,0);
+  return p.speed;
+ }
+ assert(speed(.8)<speed(0));
+ console.log("Actual player speed fresh vs worn",speed(0),speed(.8));
+ fieldPace(after,1,true);
+}

@@ -21,20 +21,52 @@ function realCurveSpeed(sample){
   const k=Math.abs(realCurveDemand(sample));
   return k<.00005?98:Math.min(98,Math.sqrt(Math.max(5,realGrip(sample)-Math.sign(sample.curvature)*Math.sin(sample.bank)*9.81)/k));
 }
+// Race-only tire condition and sustainable pace. Every AI has an independent
+// race-day profile; driver-induced wear for the player is deterministic.
+function raceWearProfile(seed,id,level,length,laps=8,player=false){
+  let state=(seed^Math.imul(id+1,0x9e3779b9))>>>0;
+  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+  const strength=level<.25?0:.38+.62*(level-.25)/.75;
+  const form=(random()-.5)*.034*strength;
+  const durability=.70+random()*.68;
+  const phase=random()*Math.PI*2,period=1.1+random()*1.6;
+  const fadeStart=.28+random()*.36;
+  const fadeChance=random();
+  const fade=(fadeChance<.34?.040+random()*.030:.003+random()*.014)*strength;
+  return {strength,length:length*laps,distance:0,wear:0,player,
+    form:player?0:form,durability:player?1:durability,phase,period,fadeStart,fade:player?0:fade};
+}
+function advanceRaceWear(p,dt,speed,load){
+  if(!p||!p.strength||dt<=0)return;
+  const distance=Math.max(0,speed)*dt;
+  p.distance+=distance;
+  p.wear=Nt(p.wear+distance/p.length*(.24+.66*Nt(load,0,1.5))*p.durability*p.strength,0,1);
+}
+const raceGrip=p=>p?1-.16*p.wear:1;
+const raceSpeed=p=>p?1-.045*p.wear:1;
+const racePower=p=>p?1-.08*p.wear:1;
+function rivalRacePace(p){
+  if(!p||!p.strength)return 1;
+  const progress=Nt(p.distance/p.length,0,1);
+  const fade=JA(progress,p.fadeStart,1)*p.fade;
+  const wave=Math.sin(progress*Math.PI*2*p.period+p.phase)*.009*p.strength;
+  return raceSpeed(p)+p.form+wave-fade;
+}
 class Zc{`],
+  ['this.gasAmount=i?0:g;const E=', 'this.gasAmount=i?0:g;if(!i&&this.raceWear){const load=.18*g+.42*w+.55*this.rearSlip+.14*Math.abs(this.steerInput)+.28*Math.min(1,Math.abs(realCurveDemand(e)*this.speed*this.speed)/15.2)+.24*Math.min(1,Math.abs(this.lateralVel)/12);advanceRaceWear(this.raceWear,A,this.speed,load)}const E='],
   ['this.steerInput=Pt(this.steerInput,B,D,A)', 'this.steerInput=Pt(this.steerInput,B,realMix(D,E?6.5:B===0?5:6),A)'],
   ['this.rotationImpulse=1.25+1.65*this.frontLoad+2.45*this.shiftKick', 'this.rotationImpulse=(1.25+1.65*this.frontLoad+2.45*this.shiftKick)*realMix(1,.55)'],
   ['(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)', '(1-.65*Rt)*this.rearSlip*(5*VA*bA+4.7*this.shiftKick+4*w)*realMix(1,.45)'],
   ['(this.isDrifting?12:8.5)*Math.min(1,this.speed/6)', 'realMix(this.isDrifting?12:8.5,this.isDrifting?3.4:1.8)*Math.min(1,this.speed/6)'],
-  ['const oA=38-25*Math.max(0,W-this.frontLoad)', 'const oA=realMix(38-25*Math.max(0,W-this.frontLoad),13.5-3*Math.abs(this.steerInput))'],
+  ['const oA=38-25*Math.max(0,W-this.frontLoad)', 'const oA=realMix(38-25*Math.max(0,W-this.frontLoad),13.5-3*Math.abs(this.steerInput))*raceGrip(this.raceWear)'],
   ['Ds(oA,18,h)*A', 'Ds(oA,realMix(18,8),h)*A'],
   ['cA=_*8.8*(1-T)', 'cA=_*8.8*(1-T)*(1-realism)'],
-  ['LA-cA+7*this.wake', 'LA-cA+realMix(7,2.2)*this.wake'],
-  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)+realMix(6,1.4)*this.wake)*(1-.53*V)*A'],
+  ['LA-cA+7*this.wake', 'LA*raceSpeed(this.raceWear)-cA+realMix(7,2.2)*this.wake'],
+  ['(VA+6*this.wake)*(1-.53*V)*A', '(VA*realMix(1,.55)*racePower(this.raceWear)+realMix(6,1.4)*this.wake)*(1-.53*V)*A'],
   ['-rA*A}', '-rA*realMix(1,1.4)*A}'],
   ['this.lateralVel=Pt(this.lateralVel,u,$,A),this.lateral+=this.lateralVel*A', `if(i||realism===0)this.lateralVel=Pt(this.lateralVel,u,$,A);else{
     const arcadeVelocity=Pt(this.lateralVel,u,$,A);
-    const grip=realGrip(e)*Math.sqrt(Math.max(.18,1-(.78*w)**2-(.22*g)**2))*(1-.38*this.rearSlip);
+    const grip=realGrip(e)*raceGrip(this.raceWear)*Math.sqrt(Math.max(.18,1-(.78*w)**2-(.22*g)**2))*(1-.38*this.rearSlip);
     const roadDemand=realCurveDemand(e)*this.speed*this.speed+Math.sin(e.bank)*9.81;
     const steer=this.steerInput/(1+Math.max(0,this.speed-25)*.003);
     const tyre=Nt(steer*grip*1.36-this.lateralVel*1.35,-grip,grip);
@@ -45,7 +77,7 @@ class Zc{`],
   ['this.speed*=1-Nt(.07+iA*.011,.07,.36)', 'this.speed*=1-Nt(realMix(.07,.12)+iA*realMix(.011,.016),realMix(.07,.12),realMix(.36,.58))'],
   ['X>s.roadHalfWidth&&(this.speed-=8*A)', 'X>s.roadHalfWidth&&(this.speed-=realMix(8,13)*A)'],
   ['+t.baseMaxSpeed-w-B*(7+e%4*1.6)', '+realRivalBase(t.baseMaxSpeed)-w-B*(7+e%4*1.6)'],
-  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8'],
+  ['C+=1.1*Ps(-g,100,290)-1.5*Ps(g,250,480)', 'C+=(1-realism)*(1.1*Ps(-g,100,290)-1.5*Ps(g,250,480))+realism*.8,t.raceWear&&advanceRaceWear(t.raceWear,A,t.speed,.23+.48*B+.22*Ps(t.speed-C,0,8)),C*=rivalRacePace(t.raceWear)'],
   ['this.key="rollingstart.777.8laps.v1."+A', 'this.key="rollingstart.777.8laps.v1."+A+(realism?(".realism."+Math.round(realism*100)):"")'],
   ['this.raceTimer=45,this.totalRaceTime=0', 'this.raceTimer=45+Math.round(15*realism),this.totalRaceTime=0'],
   ['this.raceTimer+=12;const o=c!==null?`+12s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +12s"', 'this.raceTimer+=realCheckpoint();const o=c!==null?`+${realCheckpoint()}s  ·  ${zQ(c)} VS BEST`:"TIME EXTENSION  +"+realCheckpoint()+"s"'],
@@ -64,6 +96,8 @@ class Zc{`],
   ['if(Q==="Escape"&&!e.repeat)', 'if(Q==="KeyQ"&&!e.repeat&&this.phase==="title"){e.preventDefault();this.season?.begin();return}if(Q==="Escape"&&!e.repeat)'],
   ['if(this.phase==="title")A.pressed(3)&&this.switchUnits()', 'if(this.phase==="title"&&A.pressed(4)){this.season?.begin();return}if(this.phase==="title")A.pressed(3)&&this.switchUnits()'],
   ['document.querySelectorAll(".start-btn kbd")', 'document.querySelectorAll(".start-btn:not(.season-button) kbd")'],
+  ['v(this,"timerEl",document.getElementById("hud-timer"));', 'v(this,"timerEl",document.getElementById("hud-timer"));v(this,"gripEl",document.getElementById("race-grip"));'],
+  ['Ni(this.transModeEl,A.transmission),this.needle.style.transform', 'Ni(this.transModeEl,A.transmission),this.gripEl.classList.toggle("hidden",!A.raceWear),A.raceWear&&Ni(this.gripEl,"GRIP "+Math.round(100*raceGrip(A.raceWear))+"%"),this.needle.style.transform'],
   ['new Jl;', `const realismGame=new Jl;
 const realismSlider=document.getElementById("realism-slider");
 const realismValue=document.getElementById("realism-value");
@@ -87,7 +121,27 @@ globalThis.RollingSeasonInstall(realismGame,{
   getRealism:()=>realism,
   setRealism:value=>{realism=value;displayRealism();},
   format:Gr,ordinal:bQ,rivals:Al
-});`]
+});
+// Install outside the season controller so both race modes receive fresh
+// profiles, but solo qualifying and drift practice never receive them.
+const oldRaceStart=realismGame.startRace.bind(realismGame);
+const oldRaceTitle=realismGame.returnToTitle.bind(realismGame);
+const clearRaceWear=()=>{
+  delete realismGame.player.raceWear;
+  for(const car of realismGame.aiPack.cars)delete car.raceWear;
+};
+realismGame.startRace=function(practice=false){
+  clearRaceWear();
+  const result=oldRaceStart(practice);
+  if(!practice&&!realismGame.season.qualifying&&realism>=.25&&realismGame.phase==="countdown"){
+    const seed=Math.floor(Math.random()*4294967296)>>>0;
+    const length=realismGame.track.totalLength,laps=realismGame.player.totalLaps;
+    realismGame.player.raceWear=raceWearProfile(seed,39,realism,length,laps,true);
+    for(const car of realismGame.aiPack.cars)car.raceWear=raceWearProfile(seed,car.id,realism,length,laps);
+  }
+  return result;
+};
+realismGame.returnToTitle=function(){clearRaceWear();return oldRaceTitle()};`]
 ];
 
 async function load(){

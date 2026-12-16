@@ -20,6 +20,10 @@ The clock is adjusted for longer laps and personal records are kept separately f
 
 Run the physics regression tests with `node tests/realism.test.cjs`. The upstream bundle remains in `arcade.html`; `realism.js` applies checked modifications to its compiled game module and the title-screen controls live in `index.html`.
 
+## Race pace and tire wear
+
+At 25% realism and higher, both Quick Race and championship races use progressive tire wear. Each opponent receives an independent race-day pace and durability profile, so some cars stay fast while others fade late. Your own wear depends on braking, throttle, cornering and sliding; the HUD shows remaining grip. Gentler inputs preserve grip, braking and pace. Wear resets at every race and is never applied during qualifying or drift practice. The original arcade handling is preserved below 25%.
+
 ## Season mode
 - Select **Season** (keyboard Q or controller L1) for a five-race championship at 360 Parkway.
 - Before every race, run two timed flying laps alone. The fastest lap determines the starting position against the other 39 cars' simulated qualifying times.
