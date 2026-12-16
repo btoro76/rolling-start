@@ -273,6 +273,8 @@ body[data-single] .fever .solo-results .stat-row:nth-child(odd){border:0}
 .fever .pit-page[data-layout=pad]{grid-template-columns:1fr 1fr;gap:3cqw;align-items:center}
 .fever .controller-art{width:100%;height:auto}
 .fever .pit-page[data-layout=pad] .bindings{grid-template-columns:1fr}
+/* Leave room for the eighth controller binding (Retry Corner) in Drift Practice. */
+.fever .bindings:where(:has(>div:nth-child(8))) div{min-height:3.55cqw}
 .fever .liner{align-self:center;text-align:left;font-size:1.85cqw;line-height:1.23}
 .fever .liner .signature{width:38%;float:left;margin-right:5%;margin-top:1cqw}
 .fever .liner h3{font:400 3.85cqw/1 var(--strong);text-transform:uppercase}
@@ -300,7 +302,9 @@ body[data-single] .fever .solo-results .stat-row:nth-child(odd){border:0}
 .deferred [data-option]:is([data-option=difficulty],[data-option=realism],[data-option=draft],[data-option=slingshot],[data-option=transmission]) .tune-label:after{
   content:'Next start';color:var(--gold);font:400 1.35cqw/1 var(--normal);display:block;margin-top:.27cqw
 }
-@media(max-aspect-ratio: 11/10){
+/* Desktop menus scale to both viewport dimensions, even in a narrow split
+   window. Reserve stacked panels and larger tap targets for small touchscreens. */
+@media(max-width:720px) and (orientation:portrait) and (pointer:coarse){
  .fever .menu{width:100%;box-shadow:none}
  .fever .banner{min-height:17cqw}
  .fever .ribbon{width:73cqw}
