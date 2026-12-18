@@ -1,0 +1,135 @@
+/* Chrome Heat • shared entry list, driver cards and selectable scores. */
+.fever button.result-row,.fever #finish-driver,.fever .driver-list button{
+  filter:none;text-shadow:none;transform:none
+}
+.fever :is(button.result-row,#finish-driver,.driver-list button)::before,
+.fever :is(button.result-row,#finish-driver,.driver-list button)::after{display:none}
+.fever button.result-row{padding-block:0;text-transform:none}
+.fever button.result-row span{display:block}
+.fever #finish-driver{min-height:0}
+.profile-arrow{display:inline-block;width:.43em;height:.43em;border:solid currentColor;border-width:.14em .14em 0 0;transform:rotate(45deg)}
+.driver-list .profile-arrow{float:right;margin:.27em .32em 0 0}
+.fever button.result-row:is(:hover,:focus-visible),#garage .driver-list button:is(:focus-visible,:hover){
+  box-shadow:inset 0 0 0 2px #95fbff;background:#195296;color:white;outline:none
+}
+.fever #finish-driver:is(:hover,:focus-visible){background:white}
+#history-table .result-row{grid-template-columns:6% 24% 25% 25% 1fr}
+#history-table .result-row:not(.column-titles){font-size:2.01cqw}
+#history-table.positions-only .result-row{grid-template-columns:7% 29% 30% 1fr}
+#race-results-table .result-row{grid-template-columns:10% 1fr 30%}
+#race-results-table button.result-row{font-size:2.08cqw}
+#garage .controls{height:51.5cqw;padding:1.85cqw 3.1cqw 2.4cqw;gap:1.55cqw}
+#driver-content{flex:1;min-height:0}
+#garage footer{justify-content:space-between}
+#garage footer button{min-height:5.55cqw;font-size:2.55cqw}
+#garage footer .pager button{min-width:13cqw}
+#garage footer .pager strong{min-width:7cqw}
+#driver-back{flex:0 0 32%}
+.driver-list{height:100%;display:grid;grid-template-rows:3.1cqw repeat(8,1fr);background:#041638;border:1px solid var(--edge)}
+#garage .driver-list>*{
+  display:grid;grid-template-columns:7% 21% 25% 25% 1fr;align-items:center;gap:.72cqw;min-height:0;
+  padding:0 1cqw;text-align:left;font:400 2.05cqw/1 var(--thin);text-transform:none
+}
+#garage .driver-list>div{
+  color:var(--ice);background:#16458e;font:400 1.58cqw/1 var(--normal);text-transform:uppercase
+}
+#garage .driver-list>div span:first-child{text-align:center}
+#garage .driver-list button span{display:block}
+#garage .driver-list button span:nth-child(2){font-family:var(--strong);font-size:2.2cqw}
+#garage .driver-list button span:last-child{color:var(--ice)}
+#garage .driver-list button:nth-child(even){background-color:#a3ceff14}
+#garage .driver-list .mine span:nth-child(2){color:var(--gold)}
+.driver-list b{
+  font:400 2.61cqw/1.25 var(--wide);text-align:center;background:var(--paint);border-bottom:.34cqw solid var(--trim);
+  clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);text-shadow:.06em .06em #031235;
+  -webkit-text-stroke:.09em #031235;paint-order:stroke fill
+}
+.driver-card{
+  display:grid;grid-template-columns:41% 1fr;grid-template-rows:1fr auto;gap:1.15cqw 2.05cqw;
+  height:100%;text-align:left;font:400 1.65cqw/1.23 var(--normal)
+}
+.garage-bay{
+  display:flex;align-items:center;flex-direction:column;justify-content:center;min-height:0;
+  background:linear-gradient(152deg,#245290,#05122e 72%);border:1px solid var(--edge);overflow:hidden
+}
+.car-art{
+  display:grid;width:100%;position:relative;place-items:center;flex:1;min-height:0;isolation:isolate;
+  background:linear-gradient(165deg,transparent 44%,var(--trim) 44% 47%,var(--paint) 47% 61%,transparent 61%),
+    radial-gradient(ellipse at 45% 80%,#86baff66,#101e4c00 62%)
+}
+.car-art b{
+  position:absolute;left:1.45cqw;top:.25cqw;font:400 5.5cqw/1 var(--wide);color:white;
+  -webkit-text-stroke:.09em #051536;paint-order:stroke fill;text-shadow:.06em .08em var(--paint)
+}
+.car-art .portrait{width:100%;position:absolute;transform:scaleY(-1);filter:drop-shadow(0 -.44cqw .6cqw #010b26)}
+.car-art .make{position:absolute;top:.6cqw;right:1cqw;display:flex;flex-direction:column;align-items:center;
+  font:400 1.55cqw/1 var(--wide);text-shadow:0 2px 3px #02091f;text-transform:uppercase;letter-spacing:.035em}
+.car-art .make canvas{width:5.65cqw;filter:drop-shadow(0 .16cqw .1cqw #02091f)}
+.garage-bay h3{font:400 3.04cqw/1.08 var(--strong);text-transform:uppercase;color:var(--gold);z-index:1}
+.garage-bay p{font:400 2.27cqw/1.25 var(--thin);z-index:1}
+.teammates{
+  width:100%;display:flex;min-height:4.95cqw;align-items:center;justify-content:center;
+  gap:.7cqw;font:400 1.72cqw/1 var(--thin);text-transform:uppercase;color:var(--ice)
+}
+#garage .teammates button{font:400 1.8cqw/1 var(--thin);width:45%;min-height:3.35cqw;padding:.2cqw;--bezel:.23cqw;--cut:.56cqw}
+.driver-bio{display:flex;flex-direction:column;justify-content:space-evenly;gap:.55cqw;min-width:0}
+#garage .driver-bio h3{font-size:4.05cqw}
+.driver-town{font-size:1.62cqw;color:var(--ice)}
+.driver-bio .driving{font:400 1.91cqw/1.22 var(--thin);padding-block:.6cqw;border-block:1px solid #668dd2}
+.driving b{color:var(--gold);margin-right:.34em;text-transform:uppercase}
+.driver-bio blockquote{margin:0;color:#ffeb85;font:400 2.02cqw/1.08 var(--thin)}
+.season-line{display:grid;grid-template-columns:1.27fr repeat(5,1fr);padding:.61cqw .35cqw;text-align:center;
+  font:400 1.36cqw/1 var(--normal);text-transform:uppercase;background:#020f2c;color:var(--ice);align-items:center}
+.season-line b{color:var(--gold);font:400 1.85cqw/1 var(--thin)}
+.season-line strong{display:block;color:white;font:400 2.22cqw/1 var(--strong)}
+.feud{
+  grid-column:1/-1;display:grid;grid-template-columns:27% 1fr;align-items:center;gap:1.38cqw;
+  border-left:.52cqw solid #ff4428;background:linear-gradient(95deg,#511631,#091431);padding:.78cqw 1.15cqw
+}
+#garage .feud button{
+  color:white;font:400 2.15cqw/1 var(--strong);flex-direction:column;gap:.25cqw;
+  padding:.5cqw;min-height:6.1cqw;--face:linear-gradient(#c83135,#7d1229 55%,#581024)
+}
+.feud small{font:400 1.38cqw/1 var(--normal);color:#ffeb85}
+.feud h3{font:400 2.13cqw/1.08 var(--strong);text-transform:uppercase;color:#ff996b}
+.feud p{font-size:1.56cqw}
+@media(min-aspect-ratio:11/10) and (max-height:530px){
+  #garage .controls{height:51cqw;padding:1.55cqw 3cqw 2cqw;gap:1.25cqw}
+}
+@media(max-width:720px) and (orientation:portrait) and (pointer:coarse){
+  .fever .launch .utility button{font-size:3.92cqw;padding-inline:.55cqw}
+  .fever .launch .utility button:first-child{flex-grow:1.4}
+  #history-table .result-row,#history-table.positions-only .result-row{grid-template-columns:11% 1fr 29%}
+  #history-table .result-row:not(.column-titles),#race-results-table button.result-row{font-size:4cqw}
+  #history-table .result-row span:nth-child(3),#history-table .result-row span:nth-child(4){display:none}
+  #garage .controls{height:auto;padding:3cqw;gap:3cqw}
+  #garage footer button{min-height:11cqw;font-size:4.4cqw}
+  #garage footer .pager button{min-width:17cqw}
+  #garage footer .pager strong{min-width:13cqw}
+  #garage footer{position:sticky;bottom:0;padding-block:1.7cqw;z-index:2;background:#03112d}
+  #garage .driver-list{grid-template-rows:repeat(8,minmax(14cqw,1fr))}
+  #garage .driver-list>div,#garage .driver-list button span:last-child{display:none}
+  #garage .driver-list button{grid-template-columns:14% 1fr;gap:.4cqw 2cqw;padding:1.4cqw 2cqw}
+  #garage .driver-list b{grid-row:1/4;font-size:5.8cqw}
+  #garage .driver-list button span{font-size:3.92cqw}
+  #garage .driver-list button span:nth-child(2){font-size:5cqw}
+  #garage .driver-list button span:nth-child(4){color:var(--ice)}
+  .driver-card{display:flex;flex-direction:column;gap:2cqw;font-size:3.6cqw;height:auto}
+  .car-art{flex:none;height:40cqw}
+  .car-art .portrait{width:85%}
+  .car-art .make{font-size:3.42cqw;right:2.5cqw;top:1.3cqw}
+  .car-art .make canvas{width:11cqw}
+  .car-art b{font-size:10cqw}
+  .garage-bay h3{font-size:6cqw}
+  .garage-bay p,#garage .teammates button{font-size:4.44cqw}
+  .teammates{min-height:10.4cqw;font-size:4.13cqw}
+  #garage .teammates button{min-height:9cqw}
+  .driver-bio{gap:1.85cqw}
+  #garage .driver-bio h3{font-size:7cqw}
+  .driver-town,.feud p{font-size:3.34cqw}
+  .driver-bio .driving,.driver-bio blockquote{font-size:4cqw}
+  .season-line,.feud small{font-size:2.87cqw}
+  .season-line strong,.season-line b,.feud h3{font-size:4.65cqw}
+  .feud{grid-template-columns:1fr;padding:2cqw}
+  #garage .feud button{font-size:4.85cqw;min-height:11.3cqw}
+}

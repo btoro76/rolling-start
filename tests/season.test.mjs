@@ -41,7 +41,8 @@ const game={menus:{courses:noop,banner:noop,focus:noop,stats:noop,pad:noop,overv
 doc.getElementById('btn-at').clickHandler=()=>game.transmission='AT';
 doc.getElementById('btn-mt').clickHandler=()=>game.transmission='MT';
 let realism=.5;
-installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),rivals:cars.map(c=>({number:c.id,sponsor:'AI'})),selectTrack:choice=>{track.id=typeof choice==="string"?choice:null;track.ironworks=choice===true},storage:save,doc});
+game.field=Array.from({length:40},(_,id)=>({number:id,name:'Driver '+id,car:'Car '+id,team:{name:'Team'}}));
+installSeason(game,{getRealism:()=>realism,setRealism:v=>realism=v,format:v=>String(v),ordinal:v=>String(v),selectTrack:choice=>{track.id=typeof choice==="string"?choice:null;track.ironworks=choice===true},storage:save,doc});
 game.season.begin();assert.equal(game.phase,"title");
 assert.equal(doc.getElementById('season-menu-status').textContent,'5 RACES · 5 TRACKS');
 doc.getElementById("season-continue").click();
@@ -95,7 +96,8 @@ for(let i=1;i<=12;i++){
   game.currentLapTime=13;game.totalRaceTime=13*i;game.season.tick({lapCompleted:true});
   assert.equal(game.phase==='finished',i===12);
 }
-assert.equal(game.finishPosition.textContent,'12 LAPS');
+assert.equal(game.finishPosition.textContent,'13');
+assert.equal(doc.getElementById('result-caption').textContent,'Best lap');
 game.startRace();assert.equal(player.totalLaps,12);assert(track.ironworks);
 game.returnToTitle();assert(!track.ironworks);assert.equal(save.getItem(STORAGE),untouched);
 doc.getElementById('season-continue').click();assert.equal(player.totalLaps,2);assert(!track.ironworks);
@@ -139,3 +141,41 @@ for(const [id,n] of [['golden',5],['silver',8],['black',4]]){
   game.returnToTitle();assert.equal(save.getItem(STORAGE),untouched);
 }
 console.log('Golden State, Silver State and Blackwater practice, full grids, retries and season isolation passed');
+
+const click=id=>doc.getElementById(id).click();
+click('btn-track-practice');
+assert.equal(game.season.view,'tracks');
+assert.equal(doc.getElementById('btn-practice').hidden,false);
+click('practice-back');
+assert.equal(game.season.view,null);
+game.startRace();
+assert.equal(game.season.view,'quick');
+assert.equal(doc.getElementById('btn-practice').hidden,true);
+game.startRace(true);
+assert.equal(game.season.view,'quick');
+click('practice-back');
+for(const fromSeason of [false,true]){
+  if(fromSeason)game.season.begin();
+  click(fromSeason?'season-track':'btn-track-practice');
+  game.startRace(true);
+  assert.equal(game.season.view,null);
+  assert.equal(game.season.exitLabel(),'Track Practice');
+  assert(!game.season.qualifying&&!game.raceResults.enabled);
+  game.returnToTitle();
+  assert.equal(game.season.view,'tracks');
+  click('practice-golden');click('guide-go');
+  assert.equal(game.season.exitLabel(),fromSeason?'Season Menu':'Main Menu');
+  assert.equal(game.timing.tourVenue,'golden');
+  game.season.green();
+  for(let lap=1;lap<=5;lap++){
+    game.currentLapTime=32;game.totalRaceTime=lap*32;game.season.tick({lapCompleted:true});
+  }
+  assert.equal(game.phase,'finished');
+  click('change-track');
+  assert.equal(game.season.view,'tracks');
+  click('practice-back');
+  assert.equal(game.season.view,fromSeason?'home':null);
+  if(fromSeason)click('season-main');
+  assert.equal(save.getItem(STORAGE),untouched);
+}
+console.log('Main and Season practice, drift drill and return navigation passed');

@@ -27,7 +27,7 @@ const routes={
 };
 const clamp=x=>Math.max(0,Math.min(1,x));
 const wrap=(s,n)=>((s%n)+n)%n;
-const route=t=>routes[t.ironworks?'iron':t.id||'parkway'];
+const route=t=>t.guide||routes[t.ironworks?'iron':t.id||'parkway'];
 
 export function offset(t,s){
   const {line}=route(t),length=t.totalLength;

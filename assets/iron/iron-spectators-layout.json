@@ -1,0 +1,798 @@
+{
+  "layout": "4 columns, 4 rows; 512px square cells; 12 seated then 4 standing",
+  "source_images": [
+    {
+      "file": "spectators-seated-source.png",
+      "size": [
+        1247,
+        1261
+      ],
+      "sha256": "1aee7ba871d1839957d2593ffe08730d8e8e697494a008271def05b6f8dd0644",
+      "bytes": 1892751
+    },
+    {
+      "file": "spectators-standing-source.png",
+      "size": [
+        1312,
+        1199
+      ],
+      "sha256": "0c507e51cefdcaede54cdfa00098d1e251951be221562cc9d8e369665fbf9e21",
+      "bytes": 792031
+    }
+  ],
+  "runtime_size_px": [
+    2048,
+    2048
+  ],
+  "cell_size_px": [
+    512,
+    512
+  ],
+  "recommended_alpha_test": 0.42,
+  "runtime_png": {
+    "file": "crowd-atlas.png",
+    "sha256": "f38255f239280620a0abc668d289dd8f505f2e05e875f90d529352aec9cc472d",
+    "bytes": 2487602
+  },
+  "runtime_webp": {
+    "file": "crowd-atlas.webp",
+    "sha256": "4816d164b01a504eac413864fb041c51228a7aad3c599b4c9ae6a9618a7c8208",
+    "bytes": 561118
+  },
+  "decoded_rgba_bytes_base": 16777216,
+  "decoded_full_mipmap_rgba_bytes": 22369620,
+  "variants": [
+    {
+      "index": 0,
+      "description": "Older gentleman, blue ballcap and jacket",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 0,
+      "source_crop_px": [
+        0,
+        0,
+        312,
+        315
+      ],
+      "native_visible_source_px": [
+        201,
+        310
+      ],
+      "runtime_cell": [
+        0,
+        0
+      ],
+      "alpha_bounds_px": [
+        121,
+        48,
+        391,
+        464
+      ],
+      "safe_view_rect_px": [
+        115,
+        42,
+        397,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.05615234,
+        0.77050781,
+        0.19384766,
+        0.97949219
+      ],
+      "quad_width_over_height": 0.658879,
+      "visible_width_over_height": 0.649038,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.39,
+      "hip_y_cell_px_estimate": 301.76,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.257759
+    },
+    {
+      "index": 1,
+      "description": "Woman applauding, gold shirt and blue jeans",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 1,
+      "source_crop_px": [
+        312,
+        0,
+        624,
+        315
+      ],
+      "native_visible_source_px": [
+        165,
+        308
+      ],
+      "runtime_cell": [
+        0,
+        1
+      ],
+      "alpha_bounds_px": [
+        144,
+        48,
+        367,
+        464
+      ],
+      "safe_view_rect_px": [
+        138,
+        42,
+        373,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.31738281,
+        0.77050781,
+        0.43212891,
+        0.97949219
+      ],
+      "quad_width_over_height": 0.549065,
+      "visible_width_over_height": 0.536058,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.39,
+      "hip_y_cell_px_estimate": 301.76,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.221798
+    },
+    {
+      "index": 2,
+      "description": "Woman shading her eyes, denim jacket",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 3,
+      "source_crop_px": [
+        936,
+        0,
+        1247,
+        315
+      ],
+      "native_visible_source_px": [
+        194,
+        305
+      ],
+      "runtime_cell": [
+        0,
+        2
+      ],
+      "alpha_bounds_px": [
+        123,
+        48,
+        388,
+        464
+      ],
+      "safe_view_rect_px": [
+        117,
+        42,
+        394,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.55712891,
+        0.77050781,
+        0.69238281,
+        0.97949219
+      ],
+      "quad_width_over_height": 0.647196,
+      "visible_width_over_height": 0.637019,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.4,
+      "hip_y_cell_px_estimate": 297.6,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.247456
+    },
+    {
+      "index": 3,
+      "description": "Man leaning forward, red striped polo",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 4,
+      "source_crop_px": [
+        0,
+        315,
+        312,
+        635
+      ],
+      "native_visible_source_px": [
+        214,
+        315
+      ],
+      "runtime_cell": [
+        0,
+        3
+      ],
+      "alpha_bounds_px": [
+        114,
+        48,
+        397,
+        464
+      ],
+      "safe_view_rect_px": [
+        108,
+        42,
+        403,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.80273438,
+        0.77050781,
+        0.94677734,
+        0.97949219
+      ],
+      "quad_width_over_height": 0.689252,
+      "visible_width_over_height": 0.680288,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.41,
+      "hip_y_cell_px_estimate": 293.44,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.275143
+    },
+    {
+      "index": 4,
+      "description": "Older woman applauding, mustard knitwear",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 6,
+      "source_crop_px": [
+        624,
+        315,
+        936,
+        635
+      ],
+      "native_visible_source_px": [
+        183,
+        315
+      ],
+      "runtime_cell": [
+        1,
+        0
+      ],
+      "alpha_bounds_px": [
+        135,
+        48,
+        377,
+        464
+      ],
+      "safe_view_rect_px": [
+        129,
+        42,
+        383,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.06298828,
+        0.52050781,
+        0.18701172,
+        0.72949219
+      ],
+      "quad_width_over_height": 0.593458,
+      "visible_width_over_height": 0.581731,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.4,
+      "hip_y_cell_px_estimate": 297.6,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.243202
+    },
+    {
+      "index": 5,
+      "description": "Man with drink, royal-blue polo and tan trousers",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 7,
+      "source_crop_px": [
+        936,
+        315,
+        1247,
+        635
+      ],
+      "native_visible_source_px": [
+        223,
+        316
+      ],
+      "runtime_cell": [
+        1,
+        1
+      ],
+      "alpha_bounds_px": [
+        109,
+        48,
+        403,
+        464
+      ],
+      "safe_view_rect_px": [
+        103,
+        42,
+        409,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.30029297,
+        0.52050781,
+        0.44970703,
+        0.72949219
+      ],
+      "quad_width_over_height": 0.714953,
+      "visible_width_over_height": 0.706731,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.37,
+      "hip_y_cell_px_estimate": 310.08,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.279842
+    },
+    {
+      "index": 6,
+      "description": "Woman in red track jacket and dark glasses",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 8,
+      "source_crop_px": [
+        0,
+        635,
+        312,
+        953
+      ],
+      "native_visible_source_px": [
+        195,
+        312
+      ],
+      "runtime_cell": [
+        1,
+        2
+      ],
+      "alpha_bounds_px": [
+        126,
+        48,
+        386,
+        464
+      ],
+      "safe_view_rect_px": [
+        120,
+        42,
+        392,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.55859375,
+        0.52050781,
+        0.69140625,
+        0.72949219
+      ],
+      "quad_width_over_height": 0.635514,
+      "visible_width_over_height": 0.625,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.4,
+      "hip_y_cell_px_estimate": 297.6,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.27084
+    },
+    {
+      "index": 7,
+      "description": "Man in powder-blue polo and navy trousers",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 9,
+      "source_crop_px": [
+        312,
+        635,
+        624,
+        953
+      ],
+      "native_visible_source_px": [
+        206,
+        312
+      ],
+      "runtime_cell": [
+        1,
+        3
+      ],
+      "alpha_bounds_px": [
+        118,
+        48,
+        393,
+        464
+      ],
+      "safe_view_rect_px": [
+        112,
+        42,
+        399,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.8046875,
+        0.52050781,
+        0.94482422,
+        0.72949219
+      ],
+      "quad_width_over_height": 0.670561,
+      "visible_width_over_height": 0.661058,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.4,
+      "hip_y_cell_px_estimate": 297.6,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.269039
+    },
+    {
+      "index": 8,
+      "description": "Older man leaning forward, tan jacket",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 10,
+      "source_crop_px": [
+        624,
+        635,
+        936,
+        953
+      ],
+      "native_visible_source_px": [
+        216,
+        314
+      ],
+      "runtime_cell": [
+        2,
+        0
+      ],
+      "alpha_bounds_px": [
+        113,
+        48,
+        399,
+        464
+      ],
+      "safe_view_rect_px": [
+        107,
+        42,
+        405,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.05224609,
+        0.27050781,
+        0.19775391,
+        0.47949219
+      ],
+      "quad_width_over_height": 0.696262,
+      "visible_width_over_height": 0.6875,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.39,
+      "hip_y_cell_px_estimate": 301.76,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.281254
+    },
+    {
+      "index": 9,
+      "description": "Curly-haired woman, peach blouse and jeans",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 12,
+      "source_crop_px": [
+        0,
+        953,
+        312,
+        1261
+      ],
+      "native_visible_source_px": [
+        177,
+        304
+      ],
+      "runtime_cell": [
+        2,
+        1
+      ],
+      "alpha_bounds_px": [
+        135,
+        48,
+        377,
+        464
+      ],
+      "safe_view_rect_px": [
+        129,
+        42,
+        383,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.31298828,
+        0.27050781,
+        0.43701172,
+        0.47949219
+      ],
+      "quad_width_over_height": 0.593458,
+      "visible_width_over_height": 0.581731,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.39,
+      "hip_y_cell_px_estimate": 301.76,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.248043
+    },
+    {
+      "index": 10,
+      "description": "Man applauding, cream and navy raglan",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 13,
+      "source_crop_px": [
+        312,
+        953,
+        624,
+        1261
+      ],
+      "native_visible_source_px": [
+        198,
+        307
+      ],
+      "runtime_cell": [
+        2,
+        2
+      ],
+      "alpha_bounds_px": [
+        122,
+        48,
+        390,
+        464
+      ],
+      "safe_view_rect_px": [
+        116,
+        42,
+        396,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.55664062,
+        0.27050781,
+        0.69335938,
+        0.47949219
+      ],
+      "quad_width_over_height": 0.654206,
+      "visible_width_over_height": 0.644231,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.38,
+      "hip_y_cell_px_estimate": 305.92,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.266262
+    },
+    {
+      "index": 11,
+      "description": "Woman wearing teal cap and polo",
+      "pose": "seated",
+      "source_file": "spectators-seated-source.png",
+      "source_index": 14,
+      "source_crop_px": [
+        624,
+        953,
+        936,
+        1261
+      ],
+      "native_visible_source_px": [
+        189,
+        305
+      ],
+      "runtime_cell": [
+        2,
+        3
+      ],
+      "alpha_bounds_px": [
+        127,
+        48,
+        385,
+        464
+      ],
+      "safe_view_rect_px": [
+        121,
+        42,
+        391,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.80908203,
+        0.27050781,
+        0.94091797,
+        0.47949219
+      ],
+      "quad_width_over_height": 0.630841,
+      "visible_width_over_height": 0.620192,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.4,
+      "hip_y_cell_px_estimate": 297.6,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.248852
+    },
+    {
+      "index": 12,
+      "description": "Waving man in striped polo, red cap and chinos",
+      "pose": "standing",
+      "source_file": "spectators-standing-source.png",
+      "source_index": 0,
+      "source_crop_px": [
+        0,
+        0,
+        656,
+        599
+      ],
+      "native_visible_source_px": [
+        247,
+        586
+      ],
+      "runtime_cell": [
+        3,
+        0
+      ],
+      "alpha_bounds_px": [
+        168,
+        48,
+        343,
+        464
+      ],
+      "safe_view_rect_px": [
+        162,
+        42,
+        349,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.07910156,
+        0.02050781,
+        0.17041016,
+        0.22949219
+      ],
+      "quad_width_over_height": 0.436916,
+      "visible_width_over_height": 0.420673,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.49,
+      "hip_y_cell_px_estimate": 260.16,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.121407
+    },
+    {
+      "index": 13,
+      "description": "Applauding woman, purple blouse and jeans",
+      "pose": "standing",
+      "source_file": "spectators-standing-source.png",
+      "source_index": 1,
+      "source_crop_px": [
+        656,
+        0,
+        1312,
+        599
+      ],
+      "native_visible_source_px": [
+        186,
+        546
+      ],
+      "runtime_cell": [
+        3,
+        1
+      ],
+      "alpha_bounds_px": [
+        185,
+        48,
+        327,
+        464
+      ],
+      "safe_view_rect_px": [
+        179,
+        42,
+        333,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.33740234,
+        0.02050781,
+        0.41259766,
+        0.22949219
+      ],
+      "quad_width_over_height": 0.359813,
+      "visible_width_over_height": 0.341346,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.52,
+      "hip_y_cell_px_estimate": 247.68,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.139347
+    },
+    {
+      "index": 14,
+      "description": "Cheering woman, green sunhat and bell-bottom jeans",
+      "pose": "standing",
+      "source_file": "spectators-standing-source.png",
+      "source_index": 2,
+      "source_crop_px": [
+        0,
+        599,
+        656,
+        1199
+      ],
+      "native_visible_source_px": [
+        260,
+        589
+      ],
+      "runtime_cell": [
+        3,
+        2
+      ],
+      "alpha_bounds_px": [
+        164,
+        48,
+        348,
+        464
+      ],
+      "safe_view_rect_px": [
+        158,
+        42,
+        354,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.57714844,
+        0.02050781,
+        0.67285156,
+        0.22949219
+      ],
+      "quad_width_over_height": 0.457944,
+      "visible_width_over_height": 0.442308,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.49,
+      "hip_y_cell_px_estimate": 260.16,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.134926
+    },
+    {
+      "index": 15,
+      "description": "Relaxed man, red shirt and denim vest",
+      "pose": "standing",
+      "source_file": "spectators-standing-source.png",
+      "source_index": 3,
+      "source_crop_px": [
+        656,
+        599,
+        1312,
+        1199
+      ],
+      "native_visible_source_px": [
+        216,
+        586
+      ],
+      "runtime_cell": [
+        3,
+        3
+      ],
+      "alpha_bounds_px": [
+        179,
+        48,
+        332,
+        464
+      ],
+      "safe_view_rect_px": [
+        173,
+        42,
+        338,
+        470
+      ],
+      "uv_bottom_origin": [
+        0.83447266,
+        0.02050781,
+        0.91503906,
+        0.22949219
+      ],
+      "quad_width_over_height": 0.385514,
+      "visible_width_over_height": 0.367788,
+      "foot_y_cell_px": 464,
+      "crown_y_cell_px": 48,
+      "hip_fraction_from_feet_estimate": 0.51,
+      "hip_y_cell_px_estimate": 251.84,
+      "visible_fraction_of_safe_quad": 0.971963,
+      "alpha_fraction_ge_115": 0.134254
+    }
+  ]
+}

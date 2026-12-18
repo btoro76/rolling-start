@@ -1,15 +1,18 @@
-import {installSettings} from "./settings.js?v=4";
+import {installSettings} from "./settings.js?v=7";
 import {trackSelector} from "./ironworks.js?v=7";
 import * as Drafting from "./drafting.js?v=2";
-import {installSeason} from "./season.js?v=14";
+import {installSeason} from "./season.js?v=19";
 // The upstream standalone game contains embedded assets and a compiled module.
 // Keep that bundle intact; apply the exact, checked changes below before it runs.
 const edits = [
   ['class Zc{', `
 // 0 = original arcade physics; 1 = grip-limited, speed-sensitive handling.
 const slipstream=globalThis.RollingDraft;
-let realism=0;
-try{realism=Nt(Number(localStorage.getItem("rollingstart.realism"))||0,0,1)}catch{}
+let realism=.5;
+try{
+  const level=localStorage.getItem("rollingstart.realism");
+  if(level?.trim()&&Number.isFinite(Number(level)))realism=Nt(Number(level),0,1);
+}catch{}
 const realMix=(arcade,sim)=>Ds(arcade,sim,realism);
 // On Ironworks the shorter low line scrubs speed sooner in a drift.
 // Ease into the change with banking, and cap the outside benefit before the wall.
@@ -238,7 +241,7 @@ function setLevel(value){
 globalThis.RollingSeasonInstall(realismGame,{
   getRealism:()=>realism,
   setRealism:setLevel,
-  format:Gr,ordinal:bQ,rivals:Al,formatSpeed:mph=>lr(mph/Wr)+" "+yi(),
+  format:Gr,ordinal:bQ,formatSpeed:mph=>lr(mph/Wr)+" "+yi(),
   selectTrack:globalThis.RollingIronworks(realismGame,{
     Vec:N,Group:zt,Mesh:jA,Geometry:rt,Attribute:pA,Texture:jt,Lit:js,Basic:Kt,
     Plane:Hs,Sphere:ne,Box:sr,Cylinder:pr,Instances:ce,Node:pt,Color:GA,Fog:De,
@@ -275,7 +278,14 @@ async function load(){
   globalThis.RollingIronworks=trackSelector;
   globalThis.RollingDraft=Drafting;
   globalThis.RollingSeasonInstall=installSeason;
-  const response=await fetch("./arcade.html?v=scf2");
+  // Offer the same solo hot laps on GitHub Pages and local test servers.
+  if(['127.0.0.1','localhost','[::1]','btoro76.github.io'].includes(location.hostname)){
+    const {localCourses,wrapSelector}=await import('./hot-laps.js?v=1');
+    const hotLaps=localCourses(plannedCourses);
+    globalThis.RollingIronworks=(game,T)=>wrapSelector(game,T,trackSelector(game,T),hotLaps);
+    globalThis.RollingSeasonInstall=(game,options)=>installSeason(game,{...options,hotLaps});
+  }
+  const response=await fetch("./arcade.html?v=scf8");
   if(!response.ok)throw Error("Game bundle: "+response.status);
   const html=await response.text();
   const start='<script type="module">';
@@ -290,7 +300,15 @@ async function load(){
     moduleSource=moduleSource.slice(0,first)+after+moduleSource.slice(first+before.length);
   }
   const url=URL.createObjectURL(new Blob([moduleSource],{type:"text/javascript"}));
-  try{await import(url);document.getElementById("game-loading").remove()}
+  try{
+    await import(url);
+    document.getElementById("game-loading").remove();
+    if(location.hash==="#hot-laps")document.getElementById("btn-start").click();
+    if(location.hash==="#practice"){
+      history.replaceState(null,"",location.pathname+location.search);
+      document.getElementById("btn-track-practice").click();
+    }
+  }
   finally{URL.revokeObjectURL(url)}
 }
 load().catch(error=>{

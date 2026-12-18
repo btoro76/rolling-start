@@ -1,0 +1,69 @@
+/* Garage uses the same Slipstream buttons, header and footer as Drivers. */
+#showroom .controls{gap:1.25cqw;padding:1.65cqw 3.2cqw 2cqw}
+#showroom .garage-tools{display:grid;grid-template-columns:1.64fr 1fr;gap:4cqw}
+#showroom .garage-tools nav{gap:.72cqw}
+#showroom :is(nav,footer) button,#showroom select{min-height:4.55cqw;font:400 2.32cqw/1 var(--strong)}
+#showroom select{
+  text-transform:uppercase;min-width:0;padding:0 1.15cqw;color:white;border:2px solid var(--ice);
+  background:linear-gradient(#31599a,#0b234c);cursor:pointer;border-radius:.5cqw
+}
+#showroom option{background:#0d2455}
+#showroom .showroom-cars{height:36cqw;display:grid;grid-auto-rows:1fr;gap:1.1cqw}
+#showroom article{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.35cqw;min-height:0}
+#showroom h3{
+  text-align:left;font:400 2.36cqw/1 var(--strong);text-transform:uppercase;
+  padding-left:1.1cqw;border-left:.55cqw solid var(--gold);margin:0
+}
+#showroom h3 small{color:var(--gold);font-size:.77em;margin-left:.5em}
+#showroom article>div{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:1cqw}
+#showroom .garage-car{
+  display:grid;width:100%;grid-template: minmax(0,1fr) auto / minmax(0,1fr);place-items:stretch;padding:0;gap:0;
+  text-align:left;min-height:0;min-width:0;border:1px solid #74a6db;overflow:hidden;
+  background:radial-gradient(ellipse 37% 13% at 50% 68%,#01071d,transparent),linear-gradient(#122852,#50769c 42%,#0a1f44 83%);
+  filter:none;color:white;font:400 1.91cqw/1 var(--strong);text-transform:uppercase
+}
+#showroom .garage-car:before,#showroom .garage-car:after{display:none}
+#showroom button.garage-car:is(:hover,:focus-visible){border-color:var(--gold);outline:2px solid var(--gold)}
+#showroom .garage-car canvas{display:block;width:100%;height:100%;object-fit:contain;min-height:0;transform:scaleY(-1)}
+#showroom .bonnet canvas{transform:none;padding:.18cqw}
+#showroom .garage-car>span{
+  display:grid;grid-template-columns:4.4cqw 1fr auto;gap:.45cqw;align-items:center;
+  background:linear-gradient(100deg,#19438a,#061536);padding-right:.74cqw;border-top:1px solid #5c8aba
+}
+#showroom .garage-car b{
+  background:var(--paint);color:white;padding:.22cqw .44cqw .3cqw 0;font-size:2.5cqw;text-align:center;
+  clip-path:polygon(0 0,100% 0,84% 100%,0 100%);-webkit-text-stroke:max(2px,.2cqw) #030c22;paint-order:stroke fill
+}
+#showroom .garage-car small{font:400 1.28cqw/1 var(--thin);color:var(--gold)}
+#showroom article:has(.garage-car:nth-child(3)) .garage-car>span{grid-template-columns:5.2cqw 1fr;gap:.08cqw .72cqw;padding-block:.15cqw}
+#showroom article:has(.garage-car:nth-child(3)) .garage-car b{grid-row:1/3;font-size:3.2cqw}
+#showroom article:has(.garage-car:nth-child(3)) .garage-car small{font:400 1.32cqw/1 var(--normal)}
+#showroom .expanded .garage-car>span{padding-block:.45cqw}
+#showroom .expanded .garage-car:only-child>span{font-size:3.25cqw;grid-template-columns:9cqw 1fr auto;padding:0 2cqw 0 0}
+#showroom .expanded .garage-car:only-child b{font-size:4cqw}
+#showroom .expanded .garage-car:only-child small{font-size:2.3cqw}
+#showroom footer{justify-content:space-between}
+#showroom footer>button{max-width:29cqw}
+#showroom .pager{gap:1.25cqw}
+@media(max-width:720px) and (orientation:portrait) and (pointer:coarse){
+ #showroom .controls{gap:3cqw;padding:3cqw}
+ #showroom .garage-tools{grid-template-columns:1fr;gap:2cqw}
+ #showroom :is(nav,footer) button,#showroom select{font-size:4.4cqw;min-height:max(44px,10cqw)}
+ #showroom .showroom-cars{height:auto;grid-auto-rows:auto;gap:4cqw}
+ #showroom h3{font-size:5cqw;margin-bottom:1cqw}
+ #showroom article>div{grid-auto-flow:row;gap:2cqw}
+ #showroom .garage-car{height:min(46cqw,21dvh)}
+ #showroom .garage-car:only-child{height:54cqw}
+ #showroom article:has(.garage-car:nth-child(3)) .garage-car>span{grid-template-columns:11cqw 1fr;gap:.2cqw 1.6cqw}
+ #showroom article:has(.garage-car:nth-child(3)) .garage-car b{font-size:7.6cqw}
+ #showroom article:has(.garage-car:nth-child(3)) .garage-car small{font-size:3.2cqw}
+ #showroom .garage-car>span,#showroom .expanded .garage-car:only-child>span{grid-template-columns:11cqw 1fr auto;padding:0 2cqw 0 0;font-size:4.4cqw}
+ #showroom .garage-car b,#showroom .expanded .garage-car:only-child b{font-size:6.6cqw}
+ #showroom .garage-car small,#showroom .expanded .garage-car:only-child small{font-size:3.55cqw}
+ #showroom footer{position:sticky;bottom:0;z-index:1;background:var(--navy);padding:1.9cqw 0}
+ #showroom footer{display:grid;grid-template-columns:1fr 1fr}
+ #showroom footer>button{max-width:none}
+ #showroom .pager{grid-column:1/-1;justify-content:center}
+ #showroom .pager{gap:1cqw}
+ #showroom .pager button{min-width:13cqw}
+}

@@ -6,6 +6,13 @@ const {offset,action}=require('../guide.js');
 const {benchmarkRivals}=require('../season.js');
 const saved={line:'On',mode:'Touch',realism:85,difficulty:'Expert',transmission:'MT',draft:0,slingshot:150};
 assert.deepEqual(preferences({getItem:()=>JSON.stringify(saved)}),saved);
+assert.equal(preferences({getItem:()=>null}).realism,50);
+assert.equal(preferences({getItem(){throw Error('Denied')}}).realism,50);
+assert.equal(preferences({getItem:()=>null},0).realism,50);
+assert.equal(preferences({getItem:()=>'{"realism":0}'},.5).realism,50);
+assert.deepEqual(preferences({getItem:()=>JSON.stringify({...saved,realism:0})},0),{...saved,realism:50});
+assert.equal(preferences({getItem:()=>'{"realism":0,"realismVersion":2}'},0).realism,0);
+assert.equal(preferences({getItem:()=>null},.35).realism,35);
 assert.equal(preferences({getItem(){throw Error('Denied')}},.65).realism,65);
 assert.deepEqual(preferences({getItem:()=>'{"realism":110,"mode":"wrong","slingshot":-1}'}),preferences());
 for(const id of [1,39]){

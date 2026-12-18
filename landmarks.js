@@ -12,28 +12,53 @@ export function landmarks(api){
     });
     return panel('Light haze',p,yaw,w,h,map,{color,opacity:.54,transparent:true,depthWrite:false});
   }
-  // An overhead truss with hanging start lamps at the timing line. Offset
-  // the coastal gate behind the crest and frame the statues on the ovals.
-  const gate=id==='golden'?-44:id==='iron'?0:-25;
-  const {P,yaw}=frame(gate),span=t.wallOffset+5;
-  const height=13+Math.abs(t.sampleAt(gate).right.y)*span;
-  for(const side of [-1,1]){
-    for(const z of [-1.2,1.2])beam(P(span*side,-12,z),P(span*side,height+2,z),.48,ink);
-    for(let j=-6;j<height;j+=3)beam(P(span*side,j,-1.2),P(span*side,j+3,1.2),.26,white);
-  }
-  for(const z of [-1.2,1.2]){
-    for(const y of [height-1.7,height+1.7])beam(P(-span,y,z),P(span,y,z),.32,ink);
-    for(let i=0;i<16;i++){
-      const x=span*(i/8-1),d=i%2?1.7:-1.7;
-      beam(P(x,height+d,z),P(x+span/8,height-d,z),.19,white);
+  // Golden State is a countryside road course: open the skyline and use a
+  // roadside timing board instead of an oversized bridge-like start truss.
+  if(id==='golden'){
+    // The tiered stand occupies the right shoulder all the way to the line.
+    const {P,yaw}=frame(-44,-t.wallOffset-13.5);
+    const board=art.texture('coast-welcome',1024,320,({rect,text,checks})=>{
+      rect(0,0,1024,320,'#142f2b');
+      rect(10,10,1004,300,'#f8ecd1');
+      rect(20,20,984,280,'#14574c');
+      rect(25,25,974,12,'#e5b648');
+      text('GOLDEN STATE',512,128,132,'#fff8e3',920);
+      text('R A C E W A Y',512,221,55,'#f2cf75',900);
+      checks(22,272,70,2,14);
+    });
+    for(const x of [-5.8,5.8]){
+      beam(P(x,-4,0),P(x,5.2,0),.42,0x4b554f);
+      beam(P(x,-1,-2.4),P(x,4,-.2),.25,0x7d7564);
     }
-  }
-  box(P(0,height,0),27,3.8,2.6,ink,yaw);
-  panel('Circuit marquee',P(0,height,1.35),yaw,26.7,3.55,art.finish());
-  box(P(0,height-2.58,0),6.6,1.4,1.5,ink,yaw);
-  for(let j=-2;j<=2;j++){
-    const p=P(j*1.25,height-2.57,.8);
-    lit(p,.8,.85,.16,0x71ff9c,yaw);halo(p,yaw,2.4,2.4,0x62ff95);
+    box(P(0,5.4,0),14.4,4.65,.55,0x17372d,yaw);
+    panel('Circuit marquee',P(0,5.4,.29),yaw,14.1,4.4,board);
+    // A compact race light tree beside the track; no structure over the road.
+    beam(P(8.4,-2,.95),P(8.4,3.5,.95),.18,ink);
+    box(P(8.4,3.6,.95),1.02,2.35,.62,ink,yaw);
+    for(let j=0;j<3;j++)lit(P(8.4,2.91+j*.69,1.28),.51,.47,.13,0x80d39d,yaw);
+  }else{
+    // Preserve the original oval start trusses.
+    const gate=id==='iron'?0:-25;
+    const {P,yaw}=frame(gate),span=t.wallOffset+5;
+    const height=13+Math.abs(t.sampleAt(gate).right.y)*span;
+    for(const side of [-1,1]){
+      for(const z of [-1.2,1.2])beam(P(span*side,-12,z),P(span*side,height+2,z),.48,ink);
+      for(let j=-6;j<height;j+=3)beam(P(span*side,j,-1.2),P(span*side,j+3,1.2),.26,white);
+    }
+    for(const z of [-1.2,1.2]){
+      for(const y of [height-1.7,height+1.7])beam(P(-span,y,z),P(span,y,z),.32,ink);
+      for(let i=0;i<16;i++){
+        const x=span*(i/8-1),d=i%2?1.7:-1.7;
+        beam(P(x,height+d,z),P(x+span/8,height-d,z),.19,white);
+      }
+    }
+    box(P(0,height,0),27,3.8,2.6,ink,yaw);
+    panel('Circuit marquee',P(0,height,1.35),yaw,26.7,3.55,art.finish());
+    box(P(0,height-2.58,0),6.6,1.4,1.5,ink,yaw);
+    for(let j=-2;j<=2;j++){
+      const p=P(j*1.25,height-2.57,.8);
+      lit(p,.8,.85,.16,0x71ff9c,yaw);halo(p,yaw,2.4,2.4,0x62ff95);
+    }
   }
   if(id==='iron')foundry(api,halo,updates);
   if(id==='silver')stripLights(api,halo,updates);
@@ -106,42 +131,9 @@ function foundry({T,art,frame,box,lit,beam,panel,ink,steel,hot,gold,white,t},hal
   }
 }
 
-function coastline({art,frame,V,box,beam,lit,panel,white,steel,ink,hot,gold},halo,updates){
-  // A headland just off the driver's right shoulder. Keep the water straight
-  // ahead completely open. White balconies and red bands read from the crest.
-  const tip=V(462,0,-521),P=(x,y,z)=>V(tip.x+x,y,tip.z+z);
-  for(let i=0;i<17;i++){
-    const a=i*2.4,r=8+i*2.4;
-    box(P(Math.sin(a)*r,1,Math.cos(a)*r),43-i,29-i,40-i,[0x765447,0x9b7760,0x69564c][i%3],a,'round');
-  }
-  for(let j=0;j<8;j++){
-    const d=15-j*.78;
-    box(P(0,16+j*5,0),d,5.1,d,j%4===2?0xb62b1c:white,0,'drum');
-  }
-  for(const y of [54,56,63])box(P(0,y,0),y===54?16:12,.85,y===54?16:12,ink,0,'drum');
-  for(let i=0;i<14;i++){
-    const a=tau*i/14;
-    beam(P(7*Math.sin(a),54,7*Math.cos(a)),P(7*Math.sin(a),56,7*Math.cos(a)),.26,ink);
-    beam(P(5*Math.sin(a),56,5*Math.cos(a)),P(5*Math.sin(a),63,5*Math.cos(a)),.43,ink);
-  }
-  box(P(0,65,0),13,6,13,0xc53e20,0,'round');lit(P(0,59,0),6,6,6,0xffefae);
-  const glow=halo(P(-4,60,5),-.57,29,22,0xffda66);
-  updates.push(time=>glow.material.opacity=.32+.57*Math.pow(.5+.5*Math.cos(time*1.75),6));
-  // A concrete viaduct and stone piers in the hills above the coastal climb.
-  const bridge=(z,y)=>V(-485,y,z);
-  beam(bridge(-260,129),bridge(92,129),5.2,0xc6a888);
-  for(let j=0;j<8;j++){
-    const z=-260+44*j;
-    beam(bridge(z,-4),bridge(z,129),5.4,0xd5b588);
-    let prev=bridge(z,86);
-    for(let i=1;i<=14;i++){
-      const a=Math.PI*i/14,q=bridge(z+22-22*Math.cos(a),86+38*Math.sin(a));
-      beam(prev,q,3.85,0xe1c496);prev=q;
-      if(i%2===1)beam(q,bridge(q.z,128),1.45,0xb79b7b);
-    }
-    for(let i=0;i<6;i++)beam(bridge(z+i*7.33,131),bridge(z+i*7.33,134),.41,ink);
-  }
-  beam(bridge(92,-4),bridge(92,129),5.4,0xd5b588);beam(bridge(-260,134),bridge(92,134),.43,steel);
+function coastline({art,frame,beam,panel,steel}){
+  // The reference is a natural California coastline. No railway viaduct,
+  // lighthouse or mission breaks the ocean view.
   // Distance boards for the strongest left and right turns.
   for(const [bend,side] of [[335,1],[669,-1],[1428,-1],[1635,1]]){
     for(let j=1;j<=3;j++){
@@ -236,28 +228,6 @@ function bayou({T,t,art,frame,box,beam,panel,lit,V,ink,gold,white,hot,steel},hal
     beam(p(s,-1,15),p(s,1,15),.93,hot);
   }
   const entry=frame(a);panel('Bayou bridge',entry.P(0,14.4,.9),entry.yaw,27,3.5,art.finish('BAYOU   CROSSING'));
-  // Weathered timber camps, boardwalks, skiffs and strings of pier lamps.
-  for(const [s,side,hue] of [[307,-1,0x9b3a2e],[683,-1,0x397685],[1220,-1,0x9d7331],[1840,1,0xb5432e],[2455,-1,0x997336],[3020,-1,0x458c81]]){
-    const {P,yaw}=frame(s,side*44),base=P(0,0,0).y;
-    const Q=(x,h,z)=>P(x,10.6-base+h,z);
-    for(const x of [-8,-4,0,4,8])for(const z of [-5,5,11])beam(Q(x,-1,z),Q(x,4.8,z),.47,0x54342b);
-    box(Q(0,3.4,3),20,.68,18,0x7d5139,yaw);box(Q(0,7,0),16,7,10,hue,yaw);
-    for(let j=-7;j<=7;j++)box(Q(j,7,5.11),.11,6.8,.32,0xb98756,yaw);
-    for(const x of [-5,0,5]){
-      box(Q(x,7.25,5.4),3,3,.38,white,yaw);lit(Q(x,7.25,5.65),2.53,2.53,.13,0xffb649,yaw);
-      for(const d of [0,1])box(Q(x,7.25,5.75),d?.13:2.7,d?2.7:.13,.15,ink,yaw);
-    }
-    for(const d of [-1,1]){
-      box(Q(0,11,d*3.5),19,.5,7.7,0x39444a,yaw,'box',d*.28);
-      for(let j=-9;j<=9;j++)beam(Q(j,12.3,0),Q(j,10.2,d*7.2),.12,0x9e9681);
-    }
-    for(let j=0;j<10;j++)box(Q(-5,3.47,12+j*1.56),4,.38,1.47,0x865337,yaw);
-    box(Q(1,1,21),4,2,10,0xdaebd9,yaw,'round');box(Q(1,1.75,21),3.5,.4,8,0x355465,yaw);
-    box(Q(1,2.4,19),3,1.3,3,0xea6437,yaw);
-    for(const z of [12,25]){
-      beam(Q(-7,0,z),Q(-7,7,z),.2,ink);lit(Q(-7,7,z),.58,.9,.59,0xffbf58,yaw);halo(Q(-7,7,z+.3),yaw,5,5,0xffb340);
-    }
-  }
   // Low torn wisps of fog over the water, well outside both barriers.
   const haze=art.texture('mist',512,64,({g,rand,rect})=>{
     for(let i=0;i<65;i++){

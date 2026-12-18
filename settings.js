@@ -11,11 +11,12 @@ const labels={difficulty:'Difficulty',realism:'Realism',draft:'Draft bonus',slin
   music:'Music',sound:'Sound',announcer:'Announcer'};
 const groups=[['difficulty','realism','draft','slingshot','line'],['mode','transmission','units'],['sound','music','announcer']];
 const key='rollingstart.settings.v1';
+const realismVersion=2;
 const defaults={difficulty:'Normal',mode:'Auto',line:'Off',draft:100,slingshot:100};
 const audioKeys=['music','sound'];
 const max=id=>id==='draft'||id==='slingshot'?150:100;
 const step=id=>audioKeys.includes(id)?25:5;
-export function preferences(storage,level=0,gear='AT'){
+export function preferences(storage,level=.5,gear='AT'){
   let source;
   try{source=JSON.parse(storage.getItem(key))}catch{}
   const out={...defaults,realism:Math.round(level*20)*5,transmission:gear};
@@ -23,6 +24,8 @@ export function preferences(storage,level=0,gear='AT'){
     const val=source?.[id];
     if(choices[id]?choices[id].includes(val):Number.isInteger(val)&&val>=0&&val<=max(id)&&val%step(id)===0)out[id]=val;
   }
+  // Older builds saved 0 automatically on launch. Honor explicit zeroes after migration.
+  if(out.realism===0&&source?.realismVersion!==realismVersion)out.realism=50;
   return out;
 }
 
@@ -79,7 +82,7 @@ export function installSettings(game,T,units,setLevel,getLevel){
   dialog.className='fever';
   dialog.innerHTML='<div class="menu">'+game.menus.head('setup-title')+'<div class="controls">'+
     '<nav class="actions" aria-label="Settings sections">'+pages.map(p=>'<button>'+p+'</button>').join('')+'</nav>'+
-    '<section></section><footer><small id="audio-state"></small><button id="setup-done" class="primary"><span>Done</span></button></footer></div></div>';
+    '<section></section><footer><small id="settings-note" role="status"></small><button id="setup-done" class="primary"><span>Done</span></button></footer></div></div>';
   document.body.append(dialog);
   const tabs=[...dialog.querySelectorAll('nav button')],body=dialog.querySelector('section');
   const done=$('setup-done'),badge=document.createElement('div');
@@ -93,14 +96,15 @@ export function installSettings(game,T,units,setLevel,getLevel){
     return data.mode;
   }
   function save(){
-    try{storage.setItem(key,JSON.stringify(data))}catch{}
+    try{storage.setItem(key,JSON.stringify({...data,realismVersion}))}catch{}
   }
   const value=id=>({
     units:units(),sound:Math.round(100*(audio.muted?0:audio.masterVolume)),
     music:Math.round(100*(audio.musicOn?audio.musicVolume:0)),announcer:audio.announcerOn?'On':'Off'
   })[id]??data[id];
   function render(){
-    $('audio-state').textContent=tab===2&&!value('sound')?'Output muted':'';
+    $('settings-note').textContent=tab===2?(value('sound')?'':'Output muted'):
+      pit.open?'Changes take place on next start':'';
     dialog.classList.toggle('deferred',pit.open);
     for(const row of body.children){
       const id=row.dataset.option,v=value(id);
@@ -145,7 +149,7 @@ export function installSettings(game,T,units,setLevel,getLevel){
   function open(){
     if(dialog.open)return;
     previousFocus=pit.open?$('pause-settings'):$('btn-settings');drive.clear();game.keys.clear();
-    game.menus.banner('setup-title','Settings',{context:pit.open?'Paused   /   '+game.season.session().name:''});
+    game.menus.banner('setup-title','Settings');
     switchTab(0);dialog.showModal();focusRow(0);
   }
   function close(){

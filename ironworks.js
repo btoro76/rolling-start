@@ -1,6 +1,12 @@
 import {artwork} from "./surfaces.js?v=1";
 import {trackside} from "./trackside.js?v=1";
 import {buildTour,tour} from "./tour.js?v=4";
+import {buildIronStands} from "./iron-stands.js?v=1";
+import {ironCoreMaterials,ironWorldMappedBoxes,ironPitCanopies,preloadIronTrackGpu} from "./iron-core.js?v=1";
+import {buildIronMill} from "./iron-mill.js?v=1";
+import {buildIronYard} from "./iron-yard.js?v=1";
+import {buildIronHardhat} from "./iron-hardhat.js?v=1";
+import {buildIronCommercial} from "./iron-commercial.js?v=1";
 // Ironworks Speedway. The same sampled frames drive the car, the mesh and the map.
 const PI=Math.PI, length=.65*1609.344;
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
@@ -56,6 +62,7 @@ export function buildIronworks(T,prototype){
     draw(c.getContext('2d'),w,h);
     const m=new Texture(c);m.colorSpace=T.srgb;m.wrapS=m.wrapT=T.repeat;m.anisotropy=8;return m;
   }
+  const core=ironCoreMaterials(T,art);
   function mesh(geo,mat,cast=false){
     const m=new Mesh(geo,mat);m.receiveShadow=!!mat.isMeshLambertMaterial;m.castShadow=cast;group.add(m);return m;
   }
@@ -84,30 +91,30 @@ export function buildIronworks(T,prototype){
     return a.addScaledVector(new Vec(r.right.x,0,r.right.z).normalize(),offset);
   };
   const all=(pair,n,mat,along=false)=>strip(0,t.totalLength,960,pair,n,mat,along);
-  // Warm western sky, a sun halo and detached wisps of backlit cloud.
-  const sky=texture(4096,1024,(g,w,h)=>{
-    const grad=g.createLinearGradient(0,0,0,h);
-    for(const [stop,c] of [[0,'#175094'],[.47,'#438acf'],[.78,'#85b4dc'],[.94,'#ffd39a'],[1,'#ffad66']])grad.addColorStop(stop,c);
-    tile(g,0,0,w,h,grad);
-    art.clouds(g,w,h);
-    const sun=g.createRadialGradient(2650,850,4,2650,850,390);
-    sun.addColorStop(0,'#fffef3');sun.addColorStop(.045,'#fff8ce');sun.addColorStop(.06,'#ffe8a3bc');sun.addColorStop(1,'#ffbe5a00');
-    tile(g,0,0,w,h,sun);
-  });
+  // A continuous original atmospheric panorama, with a low amber sun and
+  // layered thin vapor instead of repetitive opaque ellipse clouds.
+  const sky=core.sky;
   const dome=mesh(new Sphere(1280,64,24,0,PI*2,0,PI*.52),new Basic({map:sky,side:T.back,fog:false,depthWrite:false}));
-  dome.position.y=-22;dome.renderOrder=3;
-  const ground=mesh(new Plane(2100,2100),new Lit({color:0x988570,map:art.ground('sand')}));ground.rotation.x=-PI/2;ground.position.y=-.18;
+  dome.position.y=-22;dome.renderOrder=-2;dome.name='Ironworks sunset panorama';
+  core.slag.repeat.set(2100/13,2100/13);
+  const ground=mesh(new Plane(2100,2100),new Lit({color:0xe9ddd0,map:core.slag}));ground.rotation.x=-PI/2;ground.position.y=-.18;ground.name='Compacted industrial slag and gravel';
   // Stained pale concrete, longitudinal slab seams, rubbered grooves and paint.
   const road=art.pavement();
   const pavement=new Lit({map:road});
   t.motionSurface(pavement,t.totalLength/31);
   all(r=>[at(r,-15.6),at(r,15.6)],31,pavement,true);
   const wall=texture(2048,96,(g,w,h)=>{
-    tile(g,0,0,w,h,'#f0e6d0');
-    for(let x=0;x<w;x+=256){if(x<512||x>=1536)tile(g,x,0,128,h,'#bd3528');}
-    lettering(g,'IRONWORKS',1024,51,83,'#99261e',915);
-    for(let x=0;x<w;x+=128){tile(g,x,0,2,h,'#4534305e');tile(g,x+4,12,4,4,'#584e46');}
-    tile(g,0,0,w,4,'#fff5d9');tile(g,0,h-8,w,8,'#3d302c55');
+    const grad=g.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,'#b7b3ae');grad.addColorStop(.14,'#f1e7cf');grad.addColorStop(.75,'#d4c8b5');grad.addColorStop(1,'#746c65');
+    tile(g,0,0,w,h,grad);
+    for(let x=0;x<w;x+=256)if(x<512||x>=1536){
+      tile(g,x,7,128,h-15,'#ac3324');tile(g,x,7,128,4,'#da7351');tile(g,x,h-12,128,4,'#702922');
+    }
+    tile(g,512,9,1024,72,'#23394e');
+    tile(g,512,9,1024,4,'#59768b');tile(g,512,78,1024,4,'#101c2b');
+    lettering(g,'IRONWORKS',1024,48,76,'#ffcf50',886);
+    for(let x=0;x<w;x+=128){tile(g,x,0,2,h,'#45343076');tile(g,x+2,0,1,h,'#fff4d54a');tile(g,x+4,12,4,4,'#584e46');}
+    tile(g,0,0,w,4,'#fff5d9');tile(g,0,h-8,w,3,'#dd9b38');tile(g,0,h-5,w,5,'#3d302c55');
     for(let j=0;j<380;j++)tile(g,rand()*w,65+rand()*26,rand()*55,rand()*2,'#342b2652');
   });
   for(const side of [1,-1]){
@@ -142,33 +149,11 @@ export function buildIronworks(T,prototype){
     dummy.quaternion.setFromUnitVectors(unitY,axis.normalize());add(kind,c);
   }
   const steel=0x39424b,rust=0xb14726,cream=0xf6d398,oxide=0x7c3023,amber=0xffb64e;
-  // Stepped stands and a baked spectator texture, with a sightline to the mill.
-  const crowd=texture(1024,512,(g,w,h)=>{
-    tile(g,0,0,w,h,'#413b46');
-    for(let y=0;y<h;y+=16){
-      tile(g,0,y,w,2,'#b7a193');
-      for(let x=0;x<w;x+=10){
-        if(x%256<17){tile(g,x,y,10,15,'#b1a99f');continue}
-        const a=x+rand()*3,b=y+rand()*3;
-        tile(g,a,b+5,9,10,pick(['#b41f23','#a74726','#e8e3c9','#f4b328','#3171af','#c84528','#f4ede3','#23335a','#204370','#bcb8aa']));
-        tile(g,a+2,b,5,6,pick(['#cf8e60','#fbc997','#965533','#70402d']));tile(g,a+1,b,7,2,'#29262a');
-      }
-    }
-  });
-  for(const [a,b] of [[-114,half-110],[half+110,t.totalLength-114]]){
-    const n=Math.ceil((b-a)/2),roof=new Lit({color:0x454151});
-    strip(a,b,n,r=>[outer(r,5,2),outer(r,32,19)],Math.round((b-a)/45),new Lit({map:crowd}));
-    strip(a,b,n,r=>[outer(r,5,-20),outer(r,5,2)],1,new Lit({color:0x756963}));
-    strip(a,b,n,r=>[outer(r,32,19),outer(r,32,21)],1,new Lit({color:oxide}));
-    strip(a,b,n,r=>[outer(r,22,23),outer(r,34,23)],1,roof);
-    strip(a,b,n,r=>[outer(r,22,22.4),outer(r,22,23)],1,new Lit({color:rust}));
-    for(let s=a;s<b;s+=14){
-      const r=t.sampleAt(s);
-      beam(outer(r,31,17),outer(r,31,23),.5,steel);
-      beam(outer(r,31,19),outer(r,22,22.8),.32,steel);
-      beam(outer(r,5,2),outer(r,32,19),.18,cream);
-    }
-  }
+  // Preserve the original deterministic random sequence downstream, without
+  // retaining the removed sloped rectangle crowd texture.
+  for(let y=0;y<512;y+=16)for(let x=0;x<1024;x+=10)if(x%256>=17){rand();rand();rand();rand();}
+  const api={outer,strip,texture,mesh,beam,block,pipe,steel,rust,cream,oxide,amber,front,half,art,core};
+  buildIronStands(T,t,api);
   for(let i=0;i<20;i++){
     const r=t.sampleAt((i+.4)*t.totalLength/20),p=outer(r,35,30);
     beam(outer(r,35,-.6),p,.52,steel);
@@ -187,18 +172,28 @@ export function buildIronworks(T,prototype){
     beam(outer(r,31,19),outer(r,22,22.8),.65,steel);
   }
   // Paved paddock and coloured pit canopies along the front stretch.
-  block(0,-.15,0,front*1.62,.34,214,0x766963);
+  block(0,-.15,0,front*1.62,.34,214,0xb1aaa0,0,'paving');
+  const canopyRows=[];
   for(let j=-9;j<=9;j++){
     const z=j*9.1,paint=pick([0xbd2a26,0xf09818,0x265ba1,0xe9d395,0x962822,0x207777]);
+    canopyRows.push({z,paint});
     block(front-29,1.6,z,5,3.2,7.9,steel);
-    block(front-26.4,1.65,z,.3,2.55,7.2,0x1f2530);
+    block(front-26.4,1.65,z,.3,2.55,7.2,0x6d747b,0,'door');
     block(front-26,3.42,z,7,.45,8.7,paint);
     block(front-22.65,3.05,z,.24,.55,8.55,paint);
     for(const side of [-1,1])block(front-22.8,1.5,z+side*4,.1,3,.1,0xefe4cc);
     block(front-21,.09,z-4.4,8,.07,.16,0xf0dda5);
     block(front-40,2,z,4,4,8,0xe5d3bb);
     block(front-37.9,1.5,z,.15,1.1,8,paint);
+    // Recessed service doors, steel threshold and a workshop window band.
+    block(front-37.87,2.61,z,.16,.85,5.7,0x354b5f,0,'door');
+    for(const dz of [-2.88,0,2.88])block(front-37.74,2.61,z+dz,.12,.94,.16,steel);
+    block(front-37.75,3.13,z,.18,.12,6.2,cream);
+    block(front-26.12,.36,z,.36,.23,7.45,oxide);
+    beam(new Vec(front-30,3.62,z-4.25),new Vec(front-26.225,4.86,z-4.25),.12,steel);
+    beam(new Vec(front-26.225,4.86,z-4.25),new Vec(front-22.45,3.62,z-4.25),.12,steel);
   }
+  ironPitCanopies(T,group,front,canopyRows,core.fabric);
   // Parked service rigs and tyre racks give the pit lane a working scale.
   for(let i=-4;i<=4;i++){
     const z=i*18,paint=pick([0xd94323,0x156da5,0x354151,0xe49b28]);
@@ -214,7 +209,7 @@ export function buildIronworks(T,prototype){
     }
   }
   for(const side of [-1,1]){
-    block(0,-.06,side*137,126,.18,59,0x796a5d);
+    block(0,-.06,side*137,126,.18,59,0xafa69a,0,'paving');
     for(let i=-4;i<=4;i++){
       const x=i*13.4,z=side*(128+(i%2)*3);
       const paint=pick([0xab3927,0x296d89,0xb56f24,0x595452,0x983929]);
@@ -258,7 +253,46 @@ export function buildIronworks(T,prototype){
       }
       for(let k=-w/2+3;k<w/2-1;k+=5)block(x+k,h*.58,z+side*(d/2+.1),3,h*.31,.3,0x354552);
     }
+    // Recognizable brickworks elevations rather than featureless boxes:
+    // thick masonry returns, sills, steel-framed multi-light workshop glazing
+    // and lower machinery bays with actual roll-up door surfaces.
+    // All details hug existing walls and keep their original footprint.
+    for(const side of [-1,1]){
+      const xx=x+side*(w*.5+.14);
+      for(let k=-d/2+3;k<d/2-1;k+=5){
+        const zz=z+k,wh=h*.28,yy=h*.62;
+        block(xx+side*.13,yy-wh*.5-.15,zz,.44,.25,3.68,0xb8a18a);
+        block(xx+side*.16,yy+wh*.5+.14,zz,.48,.25,3.72,0x78482f);
+        for(const dz of [-1.6,0,1.6])block(xx+side*.20,yy,zz+dz,.19,wh+.18,.11,0x202e36);
+        block(xx+side*.21,yy+.08,zz,.16,.105,3.35,0xa0aeb1);
+        block(xx+side*.22,yy-wh*.22,zz,.14,.075,3.15,0x738b97);
+      }
+      for(let k=-d/2+7;k<d/2-5;k+=15){
+        const zz=z+k,doorH=Math.min(4.2,h*.39);
+        block(xx+side*.15,doorH*.5,zz,.26,doorH,4.6,0x495965,0,'door');
+        for(const dz of [-2.5,2.5])block(xx+side*.3,doorH*.5,zz+dz,.47,doorH+.32,.25,steel);
+        block(xx+side*.32,doorH+.13,zz,.57,.29,5.2,0xd4a857);
+        block(xx+side*.33,doorH+.39,zz,.30,.14,3.5,0x524439);
+      }
+      for(let k=-w/2+3;k<w/2-1;k+=5){
+        const zz=z+side*(d*.5+.30),yy=h*.58,wh=h*.31;
+        block(x+k,yy-wh*.5-.14,zz,3.5,.23,.52,0xb4a498);
+        for(const dx of [-1.50,0,1.50])block(x+k+dx,yy,zz+side*.11,.12,wh+.17,.16,steel);
+        block(x+k,yy+.04,zz+side*.14,3.09,.11,.14,0xa2a9a4);
+      }
+    }
     for(let k=-d/2+5;k<d/2;k+=12)block(x,h+1,z+k,w*.64,1.6,4,0x61585a);
+    // Roof vents and louvers sit on real raised curbs. Alternating shaded
+    // screens, flashed roof seams and exhaust housings give an occupied
+    // workshop silhouette instead of identical flat rectilinear roof slabs.
+    for(let k=-d/2+5;k<d/2;k+=12){
+      const zz=z+k;
+      block(x,h+1.84,zz,w*.68,.26,4.35,0x414a53);
+      for(const side of [-1,1])for(let q=0;q<5;q++){
+        block(x,h+.58+q*.235,zz+side*2.015,w*.57,.12,.16,q%2?0x829297:0x333c43);
+      }
+      for(const side of [-1,1])block(x+side*w*.326,h+1.06,zz,.17,1.45,4.35,0x384a53);
+    }
   }
   factory(22,-24,22,9,64,0xad5235);factory(16,52,24,7,41,0x9a4629);
   factory(-27,-58,22,13,31,0x9b4326);factory(-37,52,22,9,34,0x9b4326);
@@ -362,15 +396,19 @@ export function buildIronworks(T,prototype){
   block(front+16.5,7.5,0,6,.65,4,steel);block(front+16,8.5,0,5,1.6,3.7,rust);
   block(front+16,10.7,0,5.7,.38,4.3,steel);
   for(const side of [-1,1])block(front+14,9.8,side*1.6,.17,2,.17,steel);
+  // Integrated industrial scenes, all in the Ironworks-only group. The
+  // helpers add to the legacy batches before their single flush.
+  buildIronYard(T,t,api);
+  buildIronHardhat(T,t,api);
+  buildIronCommercial(T,t,api);
+  buildIronMill(T,t,api);
   for(const [kind,list] of batches){
+    if(kind==='brick'||kind==='paving'){
+      group.add(ironWorldMappedBoxes(T,list,kind==='brick'?core.brick:core.slab,kind==='brick'?2.4:4,kind==='brick'?'Original factories: physically scaled weathered masonry':'Textured concrete service slabs'));
+      continue;
+    }
     const geometry=kind==='round'?new Cylinder(1,1,1,12):new Box(1,1,1);
-    const map=kind==='brick'?art.texture('brick',512,512,({rect,rand})=>{
-      rect(0,0,512,512,'#aa9a8b');
-      for(let j=0;j<48;j++)for(let i=-1;i<24;i++){
-        const c=220+Math.floor(rand()*35);
-        rect((i+.5*(j%2))*512/24,j*512/48,20.5,9.7,'rgb('+c+','+c+','+c+')');
-      }
-    }):null;
+    const map=kind==='door'?core.door:core.steel;
     const batch=new Instances(geometry,kind==='light'?new Basic():new Lit({map}),list.length);
     list.forEach(([matrix,color],i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,color)});
     batch.castShadow=batch.receiveShadow=kind!=='light';group.add(batch);
@@ -380,6 +418,68 @@ export function buildIronworks(T,prototype){
 }
 
 // Lazy creation keeps the additional meshes and textures out of ordinary races.
+// Golden's large authored winery and spectator maps formerly first uploaded
+// when those meshes entered the Chase Cam at ~981m and ~1911m. Keep the
+// actual texture, material and geometry identical: initialize the final image
+// and the affected programs while selecting/loading this circuit, not at
+// their first in-race draw. Canvas maps are already ready; authored maps must
+// wait for their genuine source image, never the diagnostic placeholder.
+function preloadGoldenTrackGpu(game,track){
+  const renderer=game.renderer,camera=game.camera,scene=game.scene;
+  if(!renderer?.initTexture||!renderer?.compile||!camera||!scene)return;
+  const started=performance.now(),records={selectionPhase:game.phase,textureJobs:[],programJobs:[],pending:0};
+  track.goldenGpuPrewarm=records;
+  const maps=new Set(),programMeshes=[],programMaterials=new Set();
+  const relevant=map=>map?.name?.startsWith('Golden sponsor: ')||map?.name?.startsWith('Golden winery authored:')||
+    map?.name==='Golden finish: original seated spectator atlas'||
+    ['golden-finish-weathered-concrete','golden-finish-enamel-seat','golden-finish-worn-apron-gravel','golden-header-GOLDEN STATE','golden-mesh'].includes(map?.name);
+  track.group.traverse(obj=>{
+    if(!obj.isMesh)return;
+    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
+      if(!mat||!relevant(mat.map))continue;
+      maps.add(mat.map);
+      // Actual material/program configuration against the active scene lights,
+      // no proxy materials, camera movement, extra draw or scene reparenting.
+      if(!programMaterials.has(mat)){programMaterials.add(mat);programMeshes.push(obj);}
+    }
+  });
+  const active=()=>game.track===track;
+  const upload=map=>{
+    if(!active())return; // selected circuit changed while its Image decoded
+    const then=performance.now(),image=map.image;
+    try{
+      renderer.initTexture(map);
+      records.textureJobs.push({name:map.name,asset:map.userData?.asset||null,
+        image:[image?.width,image?.height],authored:map.userData?.authored??null,
+        version:map.version,phase:game.phase,ms:performance.now()-then,
+        sinceSelectionMs:then-started,resident:!!renderer.properties.get(map).__webglTexture});
+    }catch(error){records.textureJobs.push({name:map.name,error:String(error)});console.warn('Golden texture preload failed',map.name,error);}
+  };
+  for(const map of maps){
+    const waitsForArt=map.name.startsWith('Golden sponsor: ')||map.name.startsWith('Golden winery authored:')||map.name==='Golden finish: original seated spectator atlas';
+    if(waitsForArt&&!map.userData?.authored){
+      records.pending++;
+      const ready=()=>{
+        map.removeEventListener('golden-art-ready',ready);
+        records.pending--;
+        upload(map);
+      };
+      map.addEventListener('golden-art-ready',ready);
+    }else upload(map);
+  }
+  for(const obj of programMeshes){
+    if(!active())break;
+    const then=performance.now(),before=renderer.info.programs?.length;
+    try{
+      // Three's scoped compile(object,camera,targetScene) uses the real
+      // selected scene's fog and lights without drawing or attaching an object.
+      renderer.compile(obj,camera,scene);
+      records.programJobs.push({name:obj.name,ms:performance.now()-then,before,after:renderer.info.programs?.length,phase:game.phase});
+    }catch(error){records.programJobs.push({name:obj.name,error:String(error)});console.warn('Golden program preload failed',obj.name,error);}
+  }
+  records.selectionWorkMs=performance.now()-started;
+}
+
 export function trackSelector(game,T){
   const park=game.track,scene=game.scene,day=game.daylight;
   const title=document.title,canvas=game.renderer?.domElement;
@@ -406,7 +506,9 @@ export function trackSelector(game,T){
     document.title=name?title+" — "+name:title;
     canvas?.setAttribute("aria-label",name?name+" practice":originalLabel);
     scene.background=name?new T.Color(def?.fog??0xffc28c):background;
-    scene.fog=name?new T.Fog(def?.fog??0xf8bd91,180,id==="black"?590:id==="golden"?1450:840):fog;
+    scene.fog=name?new T.Fog(def?.fog??0xf8bd91,id==="black"?425:180,id==="black"?1450:id==="golden"?1450:840):fog;
     if(name)day.sun.color.setHex(def?.sun??0xffdaa9);else day.sun.color.copy(sun);
+    if(id==='iron'||id==='silver'||id==='black')preloadIronTrackGpu(game,next);
+    if(id=="golden")preloadGoldenTrackGpu(game,next);
   };
 }

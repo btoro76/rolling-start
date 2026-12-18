@@ -1,4 +1,7 @@
+import {buildBlackwaterStand} from './blackwater-stands.js';
+import {buildSilverStand} from './silver-stands.js';
 import {landmarks} from './landmarks.js?v=1';
+import {goldenStandMaterials,finishStand} from './golden-finish-crowd.js';
 
 // Track furniture uses sampled road frames. Upright structures follow the
 // verge in plan view without inheriting the banking of the racing surface.
@@ -11,7 +14,7 @@ const zones={
 export function reserved(id,s,side,length){
   return side>0&&zones[id].stands.some(([a,b])=>[s,s-length].some(q=>q>=a-20&&q<=b+20));
 }
-export function trackside(T,t,id,art){
+export function trackside(T,t,id,art,ground=null){
   const {Vec,Mesh,Geometry,Attribute,Plane,Box,Cylinder,Sphere,Node,Color,Instances,Basic,Lit}=T;
   const iron=id==='iron',night=id==='silver',bay=id==='black',ca=id==='golden';
   const ink=night?0x211739:iron?0x34333a:0x223340,steel=night?0x4b3c70:0x586371;
@@ -121,7 +124,7 @@ export function trackside(T,t,id,art){
     for(let j=0;j<7;j++)for(let k=0;k<3;k++)lit(P(-.41,h-1.1+k*1.1,(j-3)*1.19),.22,.89,1.02,night?0xffcecd:0xfffbe9,yaw);
   }
   function stand(a,b){
-    const crowd=art.texture('spectators',1024,512,({w,h,rect,dot,rand})=>{
+    const crowd=(ca||night||bay)?null:art.texture('spectators',1024,512,({w,h,rect,dot,rand})=>{
       rect(0,0,w,h,'#25203a');
       const colors=['#fff6dd','#db3727','#3177dc','#f09d2a','#c2c2b2','#5a2933','#f0ead2','#123065',art.accent,art.primary];
       for(let y=0;y<h;y+=19){
@@ -136,7 +139,38 @@ export function trackside(T,t,id,art){
       }
     });
     const row=(s,x,y)=>shoulder(s,1,x,y),n=Math.max(1,Math.round((b-a)/55));
-    strip('Grandstand',a,b,s=>[row(s,6,2.7),row(s,28,15.8)],n,new Basic({map:crowd,color:night?0xcbb4e5:0xffffff}));
+    if(ca){
+      // A real stepped spectator stand at the start/finish, not a flat slab
+      // with a whole crowd painted on its slope. Separate treads and risers
+      // give the silhouette and sunlight depth even from a low chase camera.
+      const materials=goldenStandMaterials(T,art),{deck,face,nosing}=materials;
+      const seats=10,step=22/seats,rise=13.1/seats;
+      for(let j=0;j<seats;j++){
+        const x=6+j*step,y=2.7+j*rise;
+        strip(j===0?'Grandstand':'Bleacher tread',a,b,s=>[row(s,x,y),row(s,x+step,y)],(b-a)/4,deck);
+        strip('Bleacher riser',a,b,s=>[row(s,x+step,y),row(s,x+step,y+rise)],(b-a)/4,face);
+        strip('Step nosing',a,b,s=>[row(s,x+.08,y+.018),row(s,x+.16,y+.018)],(b-a)/4,nosing);
+      }
+      finishStand({T,t,art,a,b,row,step,rise,materials,ground});
+      // Pale stair rails at the aisles and guard rails along the rear deck.
+      for(let s=a+12;s<b;s+=28){
+        for(const o of [-.65,.65]){
+          beam(row(s+o,6,3.75),row(s+o,28,16.85),.085,white);
+          for(let j=0;j<=seats;j+=2)beam(row(s+o,6+j*step,2.7+j*rise),row(s+o,6+j*step,3.75+j*rise),.12,steel);
+        }
+      }
+      for(let s=a;s<b;s+=9){
+        const q=Math.min(b,s+9);
+        beam(row(s,28,16.85),row(q,28,16.85),.12,white);
+        beam(row(s,28,15.8),row(s,28,16.85),.13,steel);
+      }
+    }else if(night){
+      buildSilverStand({T,t,art,a,b,row,strip,beam,steel,white,hot});
+    }else if(bay){
+      buildBlackwaterStand({T,t,art,a,b,row,strip,beam,steel,white,hot});
+    }else{
+      strip('Grandstand',a,b,s=>[row(s,6,2.7),row(s,28,15.8)],n,new Basic({map:crowd,color:night?0xcbb4e5:0xffffff}));
+    }
     strip('Pit wall',a,b,s=>[row(s,6,-18),row(s,6,2.8)],1,new Lit({color:steel}));
     strip('Team fascia',a,b,s=>[row(s,5.94,1.1),row(s,5.94,3.1)],-n*2,new Basic({map:art.finish()}));
     strip('Shade roof',a,b,s=>[row(s,19,20),row(s,29,20)],1,new Lit({color:ink}));

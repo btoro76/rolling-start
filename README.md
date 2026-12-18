@@ -11,7 +11,7 @@
   · <a href="#driving-tips">Driving tips</a>
 </p>
 
-**Can you take the #41 Redline from 40th to first?** Catch a draft through the aquarium at 360 Parkway, run the high banks at Ironworks and fight for the championship on the last lap at Blackwater. Play in your browser with a keyboard, controller or touchscreen.
+**Can you take Clay Mercer’s #41 Red Jack Riptide from 40th to first?** Catch a draft through the aquarium at 360 Parkway, run the high banks at Ironworks and fight for the championship on the last lap at Blackwater. Play in your browser with a keyboard, controller or touchscreen.
 
 ## Your first race
 
@@ -21,8 +21,18 @@ Choose **Quick Race → 360 Parkway**. Hold **Z**, **↑**, **R2** or **Gas** th
 | --- | --- | --- |
 | Quick Race | Main menu | Pick any track and start at the back of a 40-car field. Choose **Change Track** after the finish to race somewhere else. |
 | Season | Main menu | Set a qualifying time, earn a grid spot and score points across five rounds. |
-| Track Practice | Season menu | Study the overhead map and run solo timed laps without affecting your championship. |
-| Drift Practice | Main menu | Start in fourth gear just before the final bend at 360 Parkway. Retry the corner as often as you like. |
+| Track Practice | Main menu or Season | Study the overhead map and run solo timed laps without affecting your championship. |
+| Drift Practice | Track Practice | Start in fourth gear just before the final bend at 360 Parkway. Retry the corner as often as you like. |
+
+## Meet the drivers
+
+Open **Garage** to browse by team. Switch between front, side, rear and hood views. Select a car to open its driver’s profile.
+
+Clay kept the family garage. His brother Troy took a seat with Blackwell International. Open **Garage → Drivers** to meet all 40 drivers from 22 teams. Follow a teammate or rival from any profile.
+
+The field races four fictional models, the Colt Riptide (#41), Sterling Highborn (#1), Talon Stormwing (#44) and Hart Hellion (#3). Each of the 40 cars has its own paint scheme and logo. Spot teammates by their matching number styles, stripes and rear spoilers. At Dixon-Hayes Racing, #44 Outlaw and #23 Copperhead share pink and yellow lightning.
+
+You can also open profiles from **Standings**, a past race or the finish order. Season stats count completed championship races. The first number beside **Rival** counts how often the driver you’re viewing finished ahead of that rival. The second counts the reverse. If neither finished, the matchup stays even for that race.
 
 ## Season schedule
 
@@ -38,7 +48,7 @@ Choose **Quick Race → 360 Parkway**. Hold **Z**, **↑**, **R2** or **Gas** th
 
 Open **Standings** to check the championship or revisit a completed race. Your browser saves your qualifying grid, completed rounds and settings on this device. You can leave after qualifying and come back to the same grid.
 
-**Learning a track?** Open **Season → Track Practice**, then pick a circuit. Select one of eight numbered sections on the map, choose a tip or press **1–8**. The guide highlights that stretch of road and explains where to turn, lift or brake. Choose **Start Practice** to try it.
+**Learning a track?** Open **Track Practice**, then pick a circuit. Select one of eight numbered sections on the map, choose a tip or press **1–8**. The guide highlights that stretch of road and explains where to turn, lift or brake. Choose **Start Practice** to try it.
 
 ## Controls
 
@@ -50,9 +60,10 @@ Open **Standings** to check the championship or revisit a completed race. Your b
 | Shift down / up in Manual | A / S | L1 / R1 | − / + |
 | Change camera | C | Triangle | Cam |
 | Pause | Esc | Options | Ⅱ |
+| Save and copy a screenshot (PNG) | F9 | — | — |
 | Retry the drift corner | D | Square | Pause → Retry Corner |
 
-On the main menu, press **Q** for Season, **D** for Drift Practice or **S** for Settings. During a race, **R** restarts, **5–8** select a camera, **B** toggles music and **M** mutes or restores sound. In Manual, **1–4** select gears directly.
+On the main menu, press **Q** for Season, **D** for Track Practice, **G** for Garage or **S** for Settings. During a race, **R** restarts, **5–8** select a camera, **B** toggles music and **M** mutes or restores sound. In Manual, **1–4** select gears directly.
 
 ## Driving tips
 
@@ -71,7 +82,7 @@ Open **Settings** from the main menu or while paused.
 | Controls | Auto Detect, Keyboard, Touch or Controller input, Automatic or Manual transmission, MPH or KM/H |
 | Audio | Sound, Music and Announcer |
 
-Automatic is the default. Switch to Manual under **Settings → Controls → Transmission**. Transmission, difficulty, realism and bonus changes take effect at the next start or restart.
+New players start with Automatic and 50% realism. Switch to Manual under **Settings → Controls → Transmission**. Transmission, difficulty, realism and bonus changes take effect at the next start or restart.
 
 <details>
 <summary>How realism changes the car</summary>
@@ -90,7 +101,7 @@ Lower realism makes it easier to hold a slide. Higher realism rewards earlier br
 
 [Race the clock at 360 Parkway](https://btoro76.github.io/stock-car-fever/arcade.html) in the original eight-lap format. The five-track game counts up from the green flag and lets you finish at your own pace.
 
-[![The #41 Redline and #99 Nitro race side by side at 360 Parkway](screenshots/parkway.jpg)](https://btoro76.github.io/stock-car-fever/arcade.html)
+[![The #41 and #99 race side by side at 360 Parkway](screenshots/parkway.jpg)](https://btoro76.github.io/stock-car-fever/arcade.html)
 
 ## Run locally
 
